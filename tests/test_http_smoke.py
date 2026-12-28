@@ -258,6 +258,54 @@ class HttpSmokeTests(unittest.TestCase):
         finally:
             fastapi_server._runtime = previous_runtime
 
+    def test_ui_shell_exposes_cover_theme_controls_and_no_icon_font(self) -> None:
+        with urllib.request.urlopen(f"{self.base_url}/", timeout=10) as response:
+            html = response.read().decode("utf-8")
+        with urllib.request.urlopen(f"{self.base_url}/app.js", timeout=10) as response:
+            script = response.read().decode("utf-8")
+        for marker in ("coverScreen", "engineBadge", "enterWorkbenchBtn", "data-theme-switch", "theme.css"):
+            self.assertIn(marker, html)
+        for marker in ('id="coverSkipBtn"', 'id="homeCoverBtn"', 'id="copyFormulaBtn"'):
+            self.assertIn(marker, html)
+        for theme in ('"paper"', '"blueprint"', '"graphite"', '"specimen"'):
+            self.assertIn(theme, script)
+        self.assertNotIn("data-icon", html)
+        self.assertNotIn("data-icon", script)
+        self.assertNotIn("const ICONS", script)
+
+    def test_theme_stylesheet_defines_materials_motion_and_reduced_motion(self) -> None:
+        with urllib.request.urlopen(f"{self.base_url}/styles.css", timeout=10) as response:
+            tokens = response.read().decode("utf-8")
+        with urllib.request.urlopen(f"{self.base_url}/theme.css", timeout=10) as response:
+            css = response.read().decode("utf-8")
+        for theme in ("blueprint", "graphite", "specimen"):
+            self.assertIn(f':root[data-theme="{theme}"]', tokens)
+        for marker in (
+            "@property --flow-angle",
+            "backdrop-filter",
+            "data-tilt",
+            "#goo-small",
+            "fusion-burst",
+            ".cover-screen",
+            ".goo-drop",
+            "prefers-reduced-motion",
+        ):
+            self.assertIn(marker, css)
+
+    def test_cover_badge_assets_are_served_as_transparent_webp(self) -> None:
+        with urllib.request.urlopen(f"{self.base_url}/", timeout=10) as response:
+            html = response.read().decode("utf-8")
+        self.assertIn("/assets/logo-badge.webp", html)
+        for name in ("logo-badge.webp", "logo-mark.webp"):
+            with urllib.request.urlopen(f"{self.base_url}/assets/{name}", timeout=10) as response:
+                content_type = response.headers.get_content_type()
+                body = response.read()
+            self.assertEqual(content_type, "image/webp")
+            self.assertEqual(body[:4], b"RIFF")
+            self.assertEqual(body[8:12], b"WEBP")
+            self.assertIn(b"ALPH", body)
+            self.assertGreater(len(body), 8000)
+
 
 if __name__ == "__main__":
     unittest.main()

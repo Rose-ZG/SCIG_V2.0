@@ -29,6 +29,9 @@ ASSETS = STATIC / "assets"
 DATA = ROOT / "data"
 DATA.mkdir(exist_ok=True)
 
+# Windows registries sometimes miss WebP; the badge assets are served as images.
+mimetypes.add_type("image/webp", ".webp")
+
 
 def json_bytes(payload: object) -> bytes:
     return json.dumps(payload, ensure_ascii=False).encode("utf-8")

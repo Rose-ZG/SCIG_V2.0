@@ -5,38 +5,20 @@
 (() => {
   "use strict";
 
-  const svg = (body) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
-
-  const ICONS = {
-    menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
-    x: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
-    "file-text": svg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/>'),
-    "git-branch": svg('<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="7" r="2"/><path d="M6 7v10M18 9v1a4 4 0 0 1-4 4H6"/>'),
-    activity: svg('<path d="M3 12h4l3-7 4 14 3-7h4"/>'),
-    "bar-chart": svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
-    flask: svg('<path d="M9 3h6M10 3v6.5L4.8 19a2 2 0 0 0 1.8 2h10.8a2 2 0 0 0 1.8-2L14 9.5V3M7.5 15h9"/>'),
-    shield: svg('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-4.7"/>'),
-    compass: svg('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-1.8 5.2-5.2 1.8 1.8-5.2z"/>'),
-    grid: svg('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>'),
-    "message-circle": svg('<path d="M20 11.5a8 8 0 0 1-8 8H4l1.8-4.2A8 8 0 1 1 20 11.5z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>'),
-    upload: svg('<path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>'),
-    download: svg('<path d="M12 4v12M7 11l5 5 5-5M4 20h16"/>'),
-    copy: svg('<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
-    "arrow-right": svg('<path d="M4 12h16M14 6l6 6-6 6"/>'),
-    eye: svg('<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.5"/>'),
-    check: svg('<path d="M5 12.5l5 4.5 9-10"/>'),
-    "check-circle": svg('<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>'),
-    "alert-triangle": svg('<path d="M12 3.5L22 20H2z"/><path d="M12 9v5M12 17h.01"/>'),
-    "alert-circle": svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>'),
-    info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/>'),
-    play: svg('<path d="M8 5l11 7-11 7z"/>'),
-    send: svg('<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>'),
-    clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'),
-    refresh: svg('<path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/>'),
-    trash: svg('<path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'),
-    "chevron-right": svg('<path d="M9 6l6 6-6 6"/>'),
-    "chevron-down": svg('<path d="M6 9l6 6 6-6"/>'),
+  const THEME_KEY = "zhigou.theme.v1";
+  const THEMES = [
+    { id: "paper", label: "纸页", hint: "档案纸 · 墨绿" },
+    { id: "blueprint", label: "蓝图", hint: "蓝晒图 · 青蓝" },
+    { id: "graphite", label: "石墨", hint: "暗房 · 石墨与铜" },
+    { id: "specimen", label: "标本", hint: "标本纸 · 苔绿与赭石" },
+  ];
+  const THEME_COLORS = {
+    paper: "#f2eee5",
+    blueprint: "#0d2836",
+    graphite: "#151819",
+    specimen: "#e8e2d3",
   };
+  const BADGE_HOME = { rx: -7, ry: 14 };
 
   const RECENT_KEY = "zhigou.demo.recent.v1";
   const DETAILS_TABS = ["models", "risk", "audit"];
@@ -120,6 +102,8 @@
 
   const el = {};
   const ELEMENT_IDS = [
+    "appShell", "coverScreen", "coverSkipBtn", "coverSkipLabel", "enterWorkbenchBtn", "coverLibraryBtn",
+    "coverEngineStatus", "coverPulseDot", "coverEdition", "badgeField", "engineBadge", "homeCoverBtn", "themeColorMeta",
     "sidebar", "sidebarCloseBtn", "sidebarScrim", "menuBtn", "mainContent", "topbar", "content", "projectName",
     "engineStatusTitle", "engineStatusDetail", "enginePulseDot",
     "scenarioTabs", "openLibraryBtn", "libraryCount", "libraryDialog", "libraryGrid", "libraryFooterCount",
@@ -152,12 +136,17 @@
 
   let scrollSpyFrame = null;
   let resizeFrame = null;
+  let currentTheme = "paper";
 
   document.addEventListener("DOMContentLoaded", init);
 
   function init() {
     bindElements();
-    renderStaticIcons();
+    initTheme();
+    initCover();
+    initBadge();
+    initTilt();
+    initFusion();
     bindEvents();
     syncTopbarHeight();
     applyDetailsTabState({ instant: true });
@@ -173,15 +162,359 @@
     });
   }
 
-  function renderStaticIcons() {
-    document.querySelectorAll("[data-icon]").forEach((node) => {
-      node.innerHTML = ICONS[node.dataset.icon] || "";
-      node.setAttribute("aria-hidden", "true");
+  function on(node, event, handler, options) {
+    if (node) node.addEventListener(event, handler, options);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Theme, cover, badge and tactile effects
+  // ---------------------------------------------------------------------------
+
+  function initTheme() {
+    const initial = document.documentElement.dataset.theme;
+    currentTheme = THEMES.some((theme) => theme.id === initial) ? initial : "paper";
+    renderThemeSwitches();
+    applyThemeUI(false);
+    updateThemeIndicators(false);
+    window.addEventListener("resize", () => updateThemeIndicators(false), { passive: true });
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => updateThemeIndicators(false)).catch(() => {});
+    }
+  }
+
+  function renderThemeSwitches() {
+    document.querySelectorAll("[data-theme-switch]").forEach((switcher) => {
+      switcher.setAttribute("role", "group");
+      switcher.setAttribute("aria-label", switcher.getAttribute("aria-label") || "界面主题");
+      switcher.innerHTML = `
+        <span class="theme-goo" aria-hidden="true"><span class="goo-drop"></span><span class="goo-pill"></span></span>
+        ${THEMES.map((theme) => `<button class="theme-option" type="button" data-theme-option="${theme.id}" aria-pressed="false" title="${escapeHtml(`${theme.label} · ${theme.hint}`)}">${escapeHtml(theme.label)}</button>`).join("")}
+      `;
     });
   }
 
-  function on(node, event, handler, options) {
-    if (node) node.addEventListener(event, handler, options);
+  function applyThemeUI(persist = true) {
+    document.documentElement.dataset.theme = currentTheme;
+    document.querySelectorAll("[data-theme-option]").forEach((button) => {
+      const active = button.dataset.themeOption === currentTheme;
+      button.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+    if (el.themeColorMeta) {
+      el.themeColorMeta.setAttribute("content", THEME_COLORS[currentTheme] || THEME_COLORS.paper);
+    }
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_KEY, currentTheme);
+      } catch (error) {}
+    }
+  }
+
+  function setTheme(themeId) {
+    if (!THEMES.some((theme) => theme.id === themeId) || themeId === currentTheme) return;
+    const previous = currentTheme;
+    currentTheme = themeId;
+    updateThemeIndicators(true, previous, themeId);
+    applyThemeUI(true);
+  }
+
+  function updateThemeIndicators(animate = false, fromTheme = null, toTheme = currentTheme) {
+    document.querySelectorAll("[data-theme-switch]").forEach((switcher) => {
+      const buttons = [...switcher.querySelectorAll(".theme-option")];
+      const targetButton = buttons.find((button) => button.dataset.themeOption === toTheme);
+      const pill = switcher.querySelector(".goo-pill");
+      const drop = switcher.querySelector(".goo-drop");
+      if (!targetButton || !targetButton.offsetWidth || !pill || !drop) return;
+      const newX = targetButton.offsetLeft - 3;
+      const newW = targetButton.offsetWidth;
+      const fromButton = fromTheme ? buttons.find((button) => button.dataset.themeOption === fromTheme) : null;
+      const oldX = fromButton ? fromButton.offsetLeft - 3 : newX;
+      const oldW = fromButton ? fromButton.offsetWidth : newW;
+      const applyGeometry = (x, width) => {
+        pill.style.transform = `translateX(${x}px)`;
+        pill.style.width = `${width}px`;
+      };
+      const placeDrop = (center) => {
+        drop.style.transform = `translateX(${center - 5}px)`;
+      };
+      if (animate && switcher.dataset.ready === "1" && fromButton) {
+        pill.style.transition = "none";
+        drop.style.transition = "none";
+        applyGeometry(oldX, oldW);
+        placeDrop(oldX + oldW / 2);
+        void switcher.offsetWidth;
+        pill.style.transition = "";
+        drop.style.transition = "";
+        switcher.classList.add("is-fusing");
+        window.requestAnimationFrame(() => {
+          applyGeometry(newX, newW);
+          placeDrop(newX + newW / 2);
+        });
+        window.clearTimeout(switcher._fuseTimer);
+        switcher._fuseTimer = window.setTimeout(() => switcher.classList.remove("is-fusing"), 760);
+      } else {
+        pill.style.transition = "none";
+        drop.style.transition = "none";
+        applyGeometry(newX, newW);
+        placeDrop(newX + newW / 2);
+        void switcher.offsetWidth;
+        pill.style.transition = "";
+        drop.style.transition = "";
+      }
+      switcher.dataset.ready = "1";
+    });
+  }
+
+  function initCover() {
+    const skip = document.documentElement.classList.contains("skip-cover");
+    const cover = el.coverScreen;
+    if (skip) {
+      document.body.classList.remove("cover-active");
+      if (cover) {
+        cover.hidden = true;
+        cover.inert = true;
+      }
+      if (el.appShell) el.appShell.inert = false;
+      return;
+    }
+    if (el.appShell) el.appShell.inert = true;
+    if (cover) cover.inert = false;
+    document.body.classList.add("cover-active");
+    if (el.coverSkipLabel) el.coverSkipLabel.textContent = "跳过封面";
+  }
+
+  function enterWorkbench({ library = false } = {}) {
+    if (!document.body.classList.contains("cover-active")) {
+      if (library) openLibraryDialog();
+      return;
+    }
+    const cover = el.coverScreen;
+    const reduced = prefersReducedMotion();
+    document.body.classList.remove("cover-active");
+    document.body.classList.add("cover-leaving");
+    cover?.classList.add("is-leaving");
+    if (el.appShell) el.appShell.inert = false;
+    if (el.mainContent) el.mainContent.scrollTop = 0;
+    const finish = () => {
+      if (cover) {
+        cover.hidden = true;
+        cover.inert = true;
+        cover.classList.remove("is-leaving");
+      }
+      document.body.classList.remove("cover-leaving");
+      if (el.coverSkipLabel) el.coverSkipLabel.textContent = "返回工作台";
+      syncTopbarHeight();
+      positionScenarioIndicator();
+      positionDetailsIndicator();
+      window.setTimeout(() => el.mainContent?.focus({ preventScroll: true }), 80);
+      if (library) openLibraryDialog();
+    };
+    if (reduced) finish();
+    else window.setTimeout(finish, 600);
+  }
+
+  function openCover() {
+    closeNav();
+    if (document.body.classList.contains("assistant-open")) closeAssistant();
+    const cover = el.coverScreen;
+    if (!cover) return;
+    cover.hidden = false;
+    cover.inert = false;
+    cover.scrollTop = 0;
+    cover.classList.remove("is-leaving");
+    cover.classList.add("is-returning");
+    if (el.coverSkipLabel) el.coverSkipLabel.textContent = "返回工作台";
+    document.body.classList.add("cover-active");
+    if (el.appShell) el.appShell.inert = true;
+    updateThemeIndicators(false);
+    window.setTimeout(() => cover.classList.remove("is-returning"), 680);
+    window.setTimeout(() => el.enterWorkbenchBtn?.focus({ preventScroll: true }), 140);
+  }
+
+  function initBadge() {
+    const badge = el.engineBadge;
+    const field = el.badgeField;
+    if (!badge || !field) return;
+    const pos = { rx: BADGE_HOME.rx, ry: BADGE_HOME.ry, vx: 0, vy: 0 };
+    let dragging = false;
+    let pointerId = null;
+    let lastX = 0;
+    let lastY = 0;
+    let lastTime = 0;
+    let inertiaFrame = 0;
+    const clampRx = (value) => clamp(value, -32, 32);
+    const clampRy = (value) => clamp(value, -58, 68);
+
+    const apply = () => {
+      badge.style.setProperty("--badge-rx", `${pos.rx.toFixed(2)}deg`);
+      badge.style.setProperty("--badge-ry", `${pos.ry.toFixed(2)}deg`);
+      field.style.setProperty("--glare-x", `${(50 + pos.ry * 1.15).toFixed(1)}%`);
+      field.style.setProperty("--glare-y", `${(34 - pos.rx * 1.3).toFixed(1)}%`);
+      field.style.setProperty("--shadow-x", `${(-pos.ry * 0.6).toFixed(1)}px`);
+      field.style.setProperty("--rim-angle", `${(210 + pos.ry * 1.6).toFixed(1)}deg`);
+    };
+    const stopInertia = () => window.cancelAnimationFrame(inertiaFrame);
+    const resetBadge = () => {
+      stopInertia();
+      pos.rx = BADGE_HOME.rx;
+      pos.ry = BADGE_HOME.ry;
+      pos.vx = 0;
+      pos.vy = 0;
+      apply();
+    };
+    const inertia = () => {
+      const step = () => {
+        pos.ry = clampRy(pos.ry + pos.vy);
+        pos.rx = clampRx(pos.rx + pos.vx);
+        pos.vy *= 0.945;
+        pos.vx *= 0.92;
+        apply();
+        if (Math.abs(pos.vy) > 0.05 || Math.abs(pos.vx) > 0.05) inertiaFrame = window.requestAnimationFrame(step);
+      };
+      inertiaFrame = window.requestAnimationFrame(step);
+    };
+
+    badge.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      stopInertia();
+      dragging = true;
+      pointerId = event.pointerId;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      lastTime = performance.now();
+      pos.vx = 0;
+      pos.vy = 0;
+      badge.classList.add("is-dragging");
+      badge.focus({ preventScroll: true });
+      try {
+        badge.setPointerCapture(event.pointerId);
+      } catch (error) {}
+      event.preventDefault();
+    });
+    badge.addEventListener("pointermove", (event) => {
+      if (!dragging || event.pointerId !== pointerId) return;
+      const now = performance.now();
+      const dx = event.clientX - lastX;
+      const dy = event.clientY - lastY;
+      const dt = Math.max(now - lastTime, 8);
+      pos.ry = clampRy(pos.ry + dx * 0.42);
+      pos.rx = clampRx(pos.rx - dy * 0.36);
+      pos.vy = ((dx * 0.42) / dt) * 16.7;
+      pos.vx = ((-dy * 0.36) / dt) * 16.7;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      lastTime = now;
+      apply();
+    });
+    const release = (event) => {
+      if (!dragging || (event.pointerId !== undefined && event.pointerId !== pointerId)) return;
+      dragging = false;
+      badge.classList.remove("is-dragging");
+      try {
+        badge.releasePointerCapture(pointerId);
+      } catch (error) {}
+      pointerId = null;
+      if (!prefersReducedMotion()) inertia();
+    };
+    badge.addEventListener("pointerup", release);
+    badge.addEventListener("pointercancel", release);
+    badge.addEventListener("lostpointercapture", () => {
+      if (!dragging) return;
+      dragging = false;
+      badge.classList.remove("is-dragging");
+    });
+    badge.addEventListener("dblclick", resetBadge);
+    badge.addEventListener("keydown", (event) => {
+      const step = event.shiftKey ? 10 : 5;
+      if (event.key === "ArrowLeft") pos.ry = clampRy(pos.ry - step);
+      else if (event.key === "ArrowRight") pos.ry = clampRy(pos.ry + step);
+      else if (event.key === "ArrowUp") pos.rx = clampRx(pos.rx - step);
+      else if (event.key === "ArrowDown") pos.rx = clampRx(pos.rx + step);
+      else if (event.key === "Home" || event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        resetBadge();
+        return;
+      } else return;
+      event.preventDefault();
+      stopInertia();
+      apply();
+    });
+    apply();
+  }
+
+  function initTilt() {
+    if (prefersReducedMotion()) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    let active = null;
+    const reset = (node) => {
+      if (!node) return;
+      node.classList.remove("is-tilting");
+      node.style.setProperty("--tilt-x", "0deg");
+      node.style.setProperty("--tilt-y", "0deg");
+      node.style.setProperty("--glare-o", "0");
+    };
+    document.addEventListener("pointermove", (event) => {
+      const card = event.target?.closest?.("[data-tilt]") || null;
+      if (card !== active) {
+        reset(active);
+        active = card;
+        if (active) active.classList.add("is-tilting");
+      }
+      if (!active) return;
+      const rect = active.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const max = Number(active.dataset.tilt) || 3;
+      const px = clamp((event.clientX - rect.left) / rect.width, 0, 1);
+      const py = clamp((event.clientY - rect.top) / rect.height, 0, 1);
+      active.style.setProperty("--tilt-x", `${((0.5 - py) * max).toFixed(2)}deg`);
+      active.style.setProperty("--tilt-y", `${((px - 0.5) * max).toFixed(2)}deg`);
+      active.style.setProperty("--glare-x", `${(px * 100).toFixed(1)}%`);
+      active.style.setProperty("--glare-y", `${(py * 100).toFixed(1)}%`);
+      active.style.setProperty("--glare-o", "1");
+    }, { passive: true });
+    document.addEventListener("pointerout", (event) => {
+      if (active && !active.contains(event.relatedTarget)) {
+        reset(active);
+        active = null;
+      }
+    }, { passive: true });
+    window.addEventListener("blur", () => {
+      reset(active);
+      active = null;
+    });
+  }
+
+  function initFusion() {
+    if (prefersReducedMotion()) return;
+    const layer = document.createElement("div");
+    layer.className = "fusion-layer";
+    layer.setAttribute("aria-hidden", "true");
+    document.body.appendChild(layer);
+    const selector = ".btn, .cover-link, .cover-skip, .scenario-tab, .library-btn, .details-tab, .audit-tab, .library-card, .chain-step, .side-link, .note-follow, .text-btn, .brief-fact-link, .assistant-prompts button, .send-btn, .ranking-row, .recent-item";
+    document.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      const target = event.target?.closest?.(selector);
+      if (!target || target.disabled) return;
+      if (target.closest("dialog[open], #chart")) return;
+      spawnFusionBurst(layer, event.clientX, event.clientY);
+    }, { passive: true });
+  }
+
+  function spawnFusionBurst(layer, x, y) {
+    if (!layer || layer.childElementCount > 4) return;
+    const burst = document.createElement("span");
+    burst.className = "fusion-burst";
+    burst.style.left = `${x}px`;
+    burst.style.top = `${y}px`;
+    const seeds = [
+      { dx: -15, dy: -9, size: 9, delay: 0 },
+      { dx: 14, dy: -12, size: 7, delay: 22 },
+      { dx: 6, dy: 13, size: 8, delay: 38 },
+    ];
+    burst.innerHTML = seeds
+      .map((seed) => `<i style="--dx:${seed.dx}px;--dy:${seed.dy}px;--size:${seed.size}px;--delay:${seed.delay}ms"></i>`)
+      .join("");
+    layer.appendChild(burst);
+    window.setTimeout(() => burst.remove(), 760);
   }
 
   function bindEvents() {
@@ -189,6 +522,17 @@
     on(el.menuBtn, "click", openNav);
     on(el.sidebarCloseBtn, "click", closeNav);
     on(el.sidebarScrim, "click", closeNav);
+    on(el.enterWorkbenchBtn, "click", () => enterWorkbench());
+    on(el.coverSkipBtn, "click", () => enterWorkbench());
+    on(el.coverLibraryBtn, "click", () => enterWorkbench({ library: true }));
+    on(el.homeCoverBtn, "click", openCover);
+    document.querySelectorAll("[data-cover-link]").forEach((node) => {
+      node.addEventListener("click", openCover);
+    });
+    on(document, "click", (event) => {
+      const themeButton = event.target.closest?.("[data-theme-option]");
+      if (themeButton) setTheme(themeButton.dataset.themeOption);
+    });
     document.querySelectorAll("[data-section-link]").forEach((link) => {
       link.addEventListener("click", (event) => {
         if (link.dataset.sectionLink === "brief") {
@@ -218,7 +562,12 @@
       if (!card || state.loading) return;
       const scenarioId = card.dataset.libraryId;
       if (el.libraryDialog?.open) el.libraryDialog.close();
-      selectScenario(scenarioId, { scrollTop: true });
+      const pending = selectScenario(scenarioId, { scrollTop: true });
+      if (pending && typeof pending.finally === "function") {
+        pending
+          .finally(() => window.setTimeout(() => el.mainContent?.focus({ preventScroll: true }), 120))
+          .catch(() => {});
+      }
     });
     on(el.briefEvidenceBtn, "click", () => scrollToSection("evidence"));
     on(el.briefActionBtn, "click", () => scrollToSection("experimentPanel"));
@@ -389,6 +738,7 @@
         syncTopbarHeight();
         positionScenarioIndicator();
         positionDetailsIndicator();
+        updateThemeIndicators(false);
       });
     });
   }
@@ -452,13 +802,17 @@
       title: scenario.title || scenario.short_label || `演示场景 ${index + 1}`,
       focus: scenario.focus || "演示分析",
     }));
+    if (el.coverLibraryBtn) el.coverLibraryBtn.textContent = `浏览 ${state.scenarios.length} 组实验数据`;
+    if (el.coverEdition) el.coverEdition.textContent = `SCIG v0.6.0 · 合成演示数据 · ${state.scenarios.length} 组案例`;
     renderScenarioTabs();
   }
 
   function setEngineConnecting() {
     if (el.engineStatusTitle) el.engineStatusTitle.textContent = "正在连接引擎";
     if (el.engineStatusDetail) el.engineStatusDetail.textContent = "读取本地分析环境…";
+    if (el.coverEngineStatus) el.coverEngineStatus.textContent = "正在连接分析引擎…";
     el.enginePulseDot?.classList.remove("is-warning", "is-offline");
+    el.coverPulseDot?.classList.remove("is-warning", "is-offline");
   }
 
   function setEngineConnected(data) {
@@ -467,13 +821,21 @@
     const dbMode = String(data.database_mode || "");
     if (el.engineStatusTitle) el.engineStatusTitle.textContent = isProduction ? "服务引擎已就绪" : "本地引擎已就绪";
     if (el.engineStatusDetail) el.engineStatusDetail.textContent = databaseModeText(dbMode, deployment);
+    if (el.coverEngineStatus) {
+      const count = state.scenarios.length;
+      const expression = state.llmEnabled ? "DeepSeek 可接入" : "本地规则表达";
+      el.coverEngineStatus.textContent = `分析引擎已就绪 · ${count} 组案例 · ${expression}`;
+    }
     el.enginePulseDot?.classList.remove("is-warning", "is-offline");
+    el.coverPulseDot?.classList.remove("is-warning", "is-offline");
   }
 
   function setEngineOffline() {
     if (el.engineStatusTitle) el.engineStatusTitle.textContent = "等待本地引擎";
     if (el.engineStatusDetail) el.engineStatusDetail.textContent = "启动 python main.py 后重新连接";
+    if (el.coverEngineStatus) el.coverEngineStatus.textContent = "分析引擎未连接 · 启动 python main.py 后可重新连接";
     el.enginePulseDot?.classList.add("is-offline");
+    el.coverPulseDot?.classList.add("is-offline");
   }
 
   function databaseModeText(mode, deployment = "development") {
@@ -695,10 +1057,10 @@
     if (el.libraryCount) el.libraryCount.textContent = String(state.scenarios.length);
     if (el.libraryFooterCount) el.libraryFooterCount.textContent = String(state.scenarios.length);
     if (!state.scenarios.length) {
-      el.libraryGrid.innerHTML = `<div class="empty-state">${icon("alert-circle")}<div><strong>案例库尚未就绪</strong>连接分析引擎后会自动载入实验数据。</div></div>`;
+      el.libraryGrid.innerHTML = `<div class="empty-state"><div><strong>案例库尚未就绪</strong>连接分析引擎后会自动载入实验数据。</div></div>`;
       return;
     }
-    el.libraryGrid.innerHTML = state.scenarios.map((scenario) => {
+    el.libraryGrid.innerHTML = state.scenarios.map((scenario, index) => {
       const rows = scenarioRows(scenario);
       const temperatures = rows.map((row) => Number(Array.isArray(row) ? row[0] : row.temperature)).filter(Number.isFinite);
       const range = temperatures.length
@@ -711,7 +1073,7 @@
           ? '<span class="library-badge">核心演示</span>'
           : "";
       return `
-        <button class="library-card ${isCurrent ? "is-current" : ""}" type="button" data-library-id="${escapeHtml(scenario.id)}" aria-current="${isCurrent ? "true" : "false"}" aria-label="${escapeHtml(`载入${scenario.title}，${rows.length} 个样本`)}">
+        <button class="library-card ${isCurrent ? "is-current" : ""}" type="button" data-library-id="${escapeHtml(scenario.id)}" data-tilt="4" style="--i:${index}" aria-current="${isCurrent ? "true" : "false"}" aria-label="${escapeHtml(`载入${scenario.title}，${rows.length} 个样本`)}">
           <span class="library-card-head">
             <span class="library-category">${escapeHtml(scenario.category || "实验数据")}</span>
             ${badge}
@@ -721,7 +1083,7 @@
           <span class="library-card-meta">
             <span>${rows.length} 个样本</span>
             <span>${escapeHtml(range)}</span>
-            <span class="library-card-action">${isCurrent ? "当前案例" : "载入分析"}${icon("arrow-right")}</span>
+            <span class="library-card-action">${isCurrent ? "当前案例" : "载入分析"}<span aria-hidden="true">→</span></span>
           </span>
         </button>`;
     }).join("");
@@ -863,12 +1225,6 @@
     if (status === "fail") return "未通过";
     if (status === "caution") return "关注";
     return "待定";
-  }
-
-  function statusIcon(tone) {
-    if (tone === "pass") return "check";
-    if (tone === "fail") return "x";
-    return "alert-triangle";
   }
 
   function familyLabel(model, item) {
@@ -1248,12 +1604,12 @@
         <button class="chain-step tone-${step.tone}" type="button" data-step="${escapeHtml(step.key)}" style="--i:${index}" aria-label="${escapeHtml(`${step.name}，${step.state}，${step.value}。点击查看详情`)}" title="${escapeHtml(step.note)}">
           <span class="chain-top">
             <span class="chain-index">${escapeHtml(step.index)}</span>
-            <span class="chain-state">${icon(statusIcon(step.tone))}<span>${escapeHtml(step.state)}</span></span>
+            <span class="chain-state"><span>${escapeHtml(step.state)}</span></span>
           </span>
           <span class="chain-name">${escapeHtml(step.name)}</span>
           <strong class="chain-value">${escapeHtml(step.value)}</strong>
           <span class="chain-note">${escapeHtml(step.note)}</span>
-          <span class="chain-link">${icon("chevron-right")}</span>
+          <span class="chain-link" aria-hidden="true">→</span>
         </button>`;
     }).join("");
     el.evidenceChain.classList.remove("is-fresh");
@@ -1327,7 +1683,7 @@
       : `正在对比「${selected.name}」；仅推荐机制提供全区间 Bootstrap 90% 预测区间。`;
 
     if (!observed.length) {
-      el.chart.innerHTML = `<div class="empty-state">${icon("alert-circle")}<div><strong>暂无可绘制的观测数据</strong>请检查导入数据是否包含有效的温度与转化率。</div></div>`;
+      el.chart.innerHTML = `<div class="empty-state"><div><strong>暂无可绘制的观测数据</strong>请检查导入数据是否包含有效的温度与转化率。</div></div>`;
       el.chart.setAttribute("aria-label", "暂无可绘制的观测数据");
       return;
     }
@@ -1626,7 +1982,7 @@
       el.anomalyBadge.textContent = anomalies.length ? `${anomalies.length} 个待复核` : "未发现异常";
     }
     if (!anomalies.length) {
-      el.anomalyList.innerHTML = `<div class="empty-state">${icon("check-circle")}<div><strong>本次数据未发现需要标记的异常点</strong>系统仍保留原始值、单位和来源字段，后续可继续追溯与复核。</div></div>`;
+      el.anomalyList.innerHTML = `<div class="empty-state"><div><strong>本次数据未发现需要标记的异常点</strong>系统仍保留原始值、单位和来源字段，后续可继续追溯与复核。</div></div>`;
       return;
     }
 
@@ -1660,7 +2016,7 @@
             <div><span>主要后验倾向</span><strong>${escapeHtml(topLabel)} ${fmtPct(top[1], 0)}</strong></div>
           </div>
           <div class="posterior-mini" aria-label="异常原因后验分布">${bars}</div>
-          <p class="anomaly-action">${icon("arrow-right")}<span>${escapeHtml(description)}</span></p>
+          <p class="anomaly-action"><span class="anomaly-arrow" aria-hidden="true">→</span><span>${escapeHtml(description)}</span></p>
         </article>`;
     }).join("");
   }
@@ -1843,8 +2199,8 @@
 
     const triggers = openSet.triggers || [];
     el.openSetTriggers.innerHTML = triggers.length
-      ? triggers.map((trigger) => `<span class="trigger-chip">${icon("alert-triangle")}${escapeHtml(triggerLabel(trigger))}</span>`).join("")
-      : `<span class="trigger-chip ok">${icon("check")}未触发开放集风险信号</span>`;
+      ? triggers.map((trigger) => `<span class="trigger-chip">${escapeHtml(triggerLabel(trigger))}</span>`).join("")
+      : `<span class="trigger-chip ok">未触发开放集风险信号</span>`;
   }
 
   // ---------------------------------------------------------------------------
@@ -2188,7 +2544,7 @@
           <li class="guide-step"><div><strong>交付与追问</strong><p>生成报告预览并下载 DOCX；用研究助手追问“为什么触发拒答？”或“下一步实验怎么做？”。配置 DeepSeek 后，可直接点“研究解读”下的“继续追问”。</p></div></li>
         </ol>
         <div class="guide-actions">
-          <button class="btn btn-primary" id="guideStartBtn" type="button">${icon("play")}<span>从案例 01 开始</span></button>
+          <button class="btn btn-primary" id="guideStartBtn" type="button"><span>从案例 01 开始</span><span class="btn-arrow" aria-hidden="true">→</span></button>
           <button class="btn btn-outline" type="button" data-close-dialog>进入工作台</button>
         </div>
         <div class="info-note">切换顶部三个案例，可以用同一套界面展示“建议补证”“证据闭环”“异常复核”三种状态。顶部的“案例库”另外载入十组化学、材料、热电与能源实验数据，可用于现场切换不同领域。</div>`,
@@ -2666,7 +3022,7 @@
       }
       const pending = message.pending;
       const content = pending ? "正在结合当前证据链作答…" : renderChatText(message.content);
-      return `<div class="assistant-message assistant"><span class="assistant-avatar">${icon("message-circle")}</span><div class="assistant-bubble ${pending ? "is-pending" : ""}">${content}</div></div>`;
+      return `<div class="assistant-message assistant"><span class="assistant-avatar" aria-hidden="true">知</span><div class="assistant-bubble ${pending ? "is-pending" : ""}">${content}</div></div>`;
     }).join("");
     el.assistantMessages.scrollTop = el.assistantMessages.scrollHeight;
   }
@@ -2687,10 +3043,6 @@
         return `<p>${lines.map((line) => inline(line)).join("<br>")}</p>`;
       })
       .join("");
-  }
-
-  function icon(name, className = "icon") {
-    return `<span class="${className}" aria-hidden="true">${ICONS[name] || ""}</span>`;
   }
 
   function openAssistant() {
@@ -2777,9 +3129,7 @@
   function updateAssistantControls() {
     if (el.assistantSendBtn) {
       el.assistantSendBtn.disabled = state.assistantLoading;
-      el.assistantSendBtn.innerHTML = state.assistantLoading
-        ? '<span class="spinner"></span>'
-        : icon("send");
+      el.assistantSendBtn.textContent = state.assistantLoading ? "发送中" : "发送";
     }
     if (el.assistantInput) el.assistantInput.disabled = state.assistantLoading;
     if (el.assistantPrompts) {
@@ -2944,7 +3294,7 @@
     }
     const toast = document.createElement("div");
     toast.className = `toast ${tone === "error" ? "is-error" : ""}`;
-    toast.innerHTML = `${icon(tone === "error" ? "alert-circle" : "check-circle")}<span>${escapeHtml(message)}</span>`;
+    toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
     el.toastRegion.appendChild(toast);
     window.setTimeout(() => {
       toast.classList.add("is-leaving");

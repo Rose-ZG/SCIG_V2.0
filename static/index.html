@@ -1,22 +1,158 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="paper">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="color-scheme" content="light" />
-  <meta name="theme-color" content="#f2eee5" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f2eee5" id="themeColorMeta" />
   <meta name="description" content="知构引擎（SCIG）——面向小样本科研数据的证据感知科学判断与下一实验决策引擎。" />
   <title>知构引擎 · 科研决策工作台</title>
   <link rel="icon" type="image/png" href="/assets/favicon.png" />
-  <link rel="stylesheet" href="/styles.css?v=20261228b" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("zhigou.theme.v1");
+        var valid = ["paper", "blueprint", "graphite", "specimen"];
+        if (saved && valid.indexOf(saved) !== -1) document.documentElement.dataset.theme = saved;
+        if (new URLSearchParams(location.search).get("skipCover") === "1") {
+          document.documentElement.classList.add("skip-cover");
+        }
+      } catch (error) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css?v=20261228c" />
+  <link rel="stylesheet" href="/theme.css?v=20261228c" />
 </head>
-<body>
+<body class="cover-active">
   <a class="skip-link" href="#mainContent">跳到主要内容</a>
 
-  <div class="app-shell">
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="goo" x="-40%" y="-60%" width="180%" height="220%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur" />
+        <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="goo" />
+        <feBlend in="SourceGraphic" in2="goo" />
+      </filter>
+      <filter id="goo-small" x="-30%" y="-150%" width="160%" height="400%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur" />
+        <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="goo" />
+        <feBlend in="SourceGraphic" in2="goo" />
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="ambient" aria-hidden="true">
+    <span class="aurora aurora-a"></span>
+    <span class="aurora aurora-b"></span>
+    <span class="aurora aurora-c"></span>
+    <span class="grain"></span>
+  </div>
+
+  <section class="cover-screen" id="coverScreen" aria-labelledby="coverTitle">
+    <div class="cover-atmosphere" aria-hidden="true">
+      <span class="cover-aurora cover-aurora-a"></span>
+      <span class="cover-aurora cover-aurora-b"></span>
+      <span class="cover-aurora cover-aurora-c"></span>
+      <span class="cover-grid"></span>
+      <span class="cover-noise"></span>
+      <span class="cover-vignette"></span>
+    </div>
+    <i class="crop-mark crop-tl" aria-hidden="true"></i>
+    <i class="crop-mark crop-tr" aria-hidden="true"></i>
+    <i class="crop-mark crop-bl" aria-hidden="true"></i>
+    <i class="crop-mark crop-br" aria-hidden="true"></i>
+
+    <header class="cover-top">
+      <div class="cover-meta">
+        <span class="cover-issue">SCIG · 科研决策工作台</span>
+        <span class="cover-meta-rule" aria-hidden="true"></span>
+        <span>封面 / VOL. 0.6 — 2026</span>
+      </div>
+      <button class="cover-skip" id="coverSkipBtn" type="button"><span id="coverSkipLabel">跳过封面</span></button>
+    </header>
+
+    <div class="cover-body">
+      <div class="cover-intro">
+        <p class="cover-kicker"><span class="cover-kicker-rule" aria-hidden="true"></span>证据先于结论 · EVIDENCE BEFORE CONCLUSION</p>
+        <h1 class="cover-title" id="coverTitle">知构引擎</h1>
+        <div class="cover-subline">
+          <span class="cover-latin">ZHIGOU ENGINE</span>
+          <span class="cover-subrule" aria-hidden="true"></span>
+          <span>面向小样本科研数据的证据决策工作台</span>
+        </div>
+      </div>
+      <div class="cover-detail">
+        <p class="cover-lead">知构引擎先检查物理约束、统计证据与模型稳定性，再决定是否作答、如何解释异常，以及下一步该做哪个实验。数值、拒答与实验选点由本地分析引擎给出；大模型只负责把证据讲清楚。</p>
+        <div class="cover-actions">
+          <button class="btn cover-enter" id="enterWorkbenchBtn" type="button">
+            <span>进入工作台</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+          <button class="cover-link" id="coverLibraryBtn" type="button">浏览 13 组实验数据</button>
+        </div>
+        <ul class="cover-capabilities" aria-label="核心能力">
+          <li>机制拟合与物理可行性检查</li>
+          <li>开放集拒答与异常后验归因</li>
+          <li>安全、预算约束下的下一实验设计</li>
+          <li>可复现报告、实验导出与审计指纹</li>
+        </ul>
+        <p class="cover-footnote">本地分析引擎主导判断 · 当前为合成演示数据 · 不构成真实实验结论</p>
+      </div>
+
+      <div class="cover-stage">
+        <div class="badge-field" id="badgeField">
+          <div class="badge-orbit" aria-hidden="true">
+            <span class="orbit-ring ring-outer"></span>
+            <span class="orbit-ring ring-inner"></span>
+            <span class="orbit-ticks"></span>
+          </div>
+          <div class="badge-perspective">
+            <div class="engine-badge" id="engineBadge" tabindex="0" role="img" aria-label="知构引擎黄铜徽章。按住并拖动可旋转，方向键微调，双击复位。">
+              <span class="badge-disc badge-depth-3"></span>
+              <span class="badge-disc badge-depth-2"></span>
+              <span class="badge-disc badge-depth-1"></span>
+              <span class="badge-rim"><i class="badge-rim-light"></i></span>
+              <span class="badge-face">
+                <i class="badge-brushed"></i>
+                <svg class="badge-ringtext" viewBox="0 0 600 600" aria-hidden="true" focusable="false">
+                  <defs>
+                    <path id="badgeRingPath" d="M 137.7 492.8 A 252 252 0 0 1 462.3 107.2 A 252 252 0 0 1 137.7 492.8" />
+                  </defs>
+                  <text>
+                    <textPath href="#badgeRingPath" startOffset="0" textLength="1230" lengthAdjust="spacing">ZHIGOU ENGINE · EVIDENCE BEFORE CONCLUSION · 知构引擎 · 科研决策工作台 ·</textPath>
+                  </text>
+                </svg>
+                <img class="badge-logo" src="/assets/logo-badge.webp" width="1024" height="1024" alt="" draggable="false" />
+                <span class="badge-nameplate"><strong>知构引擎</strong><small>ZHIGOU ENGINE · SCIG</small></span>
+                <i class="badge-sheen"></i>
+                <i class="badge-glare"></i>
+              </span>
+            </div>
+          </div>
+          <div class="badge-shadow" aria-hidden="true"></div>
+        </div>
+        <p class="badge-hint"><span>按住拖动 · 旋转徽章</span><span>双击复位</span></p>
+        <p class="cover-figure">FIG. 01 — 黄铜六边徽章 / 立体压纹 · 可交互</p>
+      </div>
+    </div>
+
+    <footer class="cover-foot">
+      <div class="cover-theme">
+        <span class="micro-label">主题</span>
+        <div class="theme-switch" data-theme-switch aria-label="界面主题"></div>
+      </div>
+      <div class="cover-engine">
+        <i class="pulse-dot" id="coverPulseDot"></i>
+        <span id="coverEngineStatus">正在连接分析引擎…</span>
+      </div>
+      <div class="cover-edition" id="coverEdition">SCIG v0.6.0 · 合成演示数据 · 13 组案例</div>
+    </footer>
+  </section>
+
+  <div class="app-shell" id="appShell" inert>
     <aside class="sidebar" id="sidebar" aria-label="主导航">
       <div class="sidebar-head">
-        <a class="brand" href="/" aria-label="知构引擎首页">
+        <button class="brand" type="button" data-cover-link aria-label="知构引擎 · 返回封面">
           <span class="brand-mark">
             <img src="/assets/logo-mark.webp" alt="" width="256" height="256" />
           </span>
@@ -24,9 +160,9 @@
             <strong>知构引擎</strong>
             <small>SCIG · 科研决策工作台</small>
           </span>
-        </a>
+        </button>
         <button class="icon-btn sidebar-close" id="sidebarCloseBtn" type="button" aria-label="关闭导航">
-          <span class="icon" data-icon="x"></span>
+          <span aria-hidden="true">×</span>
         </button>
       </div>
 
@@ -39,25 +175,20 @@
       <nav class="side-nav" aria-label="页面章节">
         <span class="micro-label">工作台</span>
         <a class="side-link is-active" href="#brief" data-section-link="brief">
-          <span class="icon" data-icon="file-text"></span>
           <span>决策简报</span>
         </a>
         <a class="side-link" href="#evidence" data-section-link="evidence">
-          <span class="icon" data-icon="git-branch"></span>
           <span>论证路径</span>
         </a>
         <a class="side-link" href="#chartPanel" data-section-link="chartPanel">
-          <span class="icon" data-icon="activity"></span>
           <span>拟合与实验</span>
         </a>
         <a class="side-link" href="#details" data-section-link="details">
-          <span class="icon" data-icon="shield"></span>
           <span>证据与记录</span>
         </a>
         <button class="side-link as-button" id="guideBtn" type="button">
-          <span class="icon" data-icon="compass"></span>
           <span>演示路线</span>
-          <span class="side-link-tail">?</span>
+          <span class="side-link-tail">3 min</span>
         </button>
       </nav>
 
@@ -70,6 +201,10 @@
       </section>
 
       <div class="sidebar-foot">
+        <div class="theme-block">
+          <span class="micro-label">外观主题</span>
+          <div class="theme-switch theme-switch-compact" data-theme-switch aria-label="界面主题"></div>
+        </div>
         <div class="engine-chip">
           <i class="pulse-dot" id="enginePulseDot"></i>
           <div>
@@ -78,18 +213,22 @@
           </div>
         </div>
         <div class="version-line">
-          <span>SCIG v0.5.0</span>
+          <span>SCIG v0.6.0</span>
           <span class="version-badge">演示原型</span>
         </div>
+        <button class="sidebar-cover-btn" id="homeCoverBtn" type="button">
+          <span>返回封面</span>
+          <span aria-hidden="true">→</span>
+        </button>
       </div>
     </aside>
     <button class="sidebar-scrim" id="sidebarScrim" type="button" aria-label="关闭导航" tabindex="-1"></button>
 
-    <main class="main" id="mainContent">
+    <main class="main" id="mainContent" tabindex="-1">
       <header class="topbar" id="topbar">
         <div class="topbar-left">
           <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="打开导航">
-            <span class="icon" data-icon="menu"></span>
+            <span>目录</span>
           </button>
           <div class="crumb" aria-label="当前项目">
             <span>研究案例</span>
@@ -102,23 +241,20 @@
             <span class="scenario-placeholder">正在载入案例…</span>
           </div>
           <button class="library-btn" id="openLibraryBtn" type="button" aria-label="打开数据案例库">
-            <span class="icon" data-icon="grid"></span>
             <span class="library-btn-label">案例库</span>
             <span class="library-count" id="libraryCount">—</span>
           </button>
         </div>
         <div class="topbar-actions">
           <button class="btn btn-quiet" id="openAssistantBtn" type="button" aria-label="打开研究助手">
-            <span class="icon" data-icon="message-circle"></span>
             <span>研究助手</span>
           </button>
           <button class="btn btn-quiet" id="openImportBtn" type="button" aria-label="导入实验数据">
-            <span class="icon" data-icon="upload"></span>
             <span>导入数据</span>
           </button>
           <button class="btn btn-primary" id="openReportBtn" type="button" aria-label="生成分析报告">
-            <span class="icon" data-icon="file-text"></span>
             <span>生成报告</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
           </button>
         </div>
       </header>
@@ -163,17 +299,16 @@
             <div class="brief-actions">
               <button class="btn btn-ink" id="briefEvidenceBtn" type="button">
                 <span>查看论证</span>
-                <span class="icon" data-icon="arrow-right"></span>
+                <span class="btn-arrow" aria-hidden="true">→</span>
               </button>
               <button class="btn btn-outline" id="briefReportBtn" type="button">
-                <span class="icon" data-icon="eye"></span>
                 <span>预览报告</span>
               </button>
               <span class="brief-identity">数据指纹 <code id="briefHash">—</code></span>
             </div>
           </div>
 
-          <aside class="research-note" id="researchNote" aria-label="研究解读">
+          <aside class="research-note" id="researchNote" aria-label="研究解读" data-tilt="2.5">
             <div class="note-head">
               <span class="note-label">研究解读</span>
               <span class="note-source" id="noteSource">准备中</span>
@@ -182,7 +317,7 @@
             <p class="note-body" id="noteBody">系统会先给出本地解读，再在可用时请 DeepSeek 基于同一份分析结果润色表达。</p>
             <button class="note-follow" id="noteFollowUpBtn" type="button" hidden>
               <span>继续追问</span>
-              <span class="icon" data-icon="arrow-right"></span>
+              <span aria-hidden="true">→</span>
             </button>
           </aside>
         </section>
@@ -223,14 +358,12 @@
             <div class="formula-row">
               <span class="formula-label">当前方程</span>
               <code id="formulaText">—</code>
-              <button class="icon-btn formula-copy" id="copyFormulaBtn" type="button" aria-label="复制当前公式" title="复制公式">
-                <span class="icon" data-icon="copy"></span>
-              </button>
+              <button class="formula-copy" id="copyFormulaBtn" type="button" aria-label="复制当前公式" title="复制公式">复制</button>
             </div>
           </section>
 
           <aside class="workspace-rail" aria-label="下一步实验">
-            <section class="experiment-panel" id="experimentPanel" aria-labelledby="experimentTitle">
+            <section class="experiment-panel" id="experimentPanel" aria-labelledby="experimentTitle" data-tilt="3.5">
               <header class="experiment-head">
                 <div>
                   <p class="eyebrow">下一步实验</p>
@@ -252,7 +385,6 @@
               <div class="experiment-candidates" id="experimentCandidates"></div>
               <div class="experiment-actions">
                 <button class="btn btn-paper" id="exportExperimentBtn" type="button">
-                  <span class="icon" data-icon="download"></span>
                   <span>导出实验计划</span>
                 </button>
                 <button class="btn btn-dark-ghost" id="openExperimentDetailBtn" type="button">查看候选点</button>
@@ -317,9 +449,7 @@
                       <h3 class="block-title" id="openSetTitle">开放集判断</h3>
                       <p class="block-subtitle">候选机制库之外，数据还有多少没有被解释？</p>
                     </div>
-                    <button class="icon-btn help-btn" id="openSetHelpBtn" type="button" aria-label="解释 H_other 与拒答门槛" title="解释 H_other">
-                      <span class="icon" data-icon="info"></span>
-                    </button>
+                    <button class="text-btn help-btn" id="openSetHelpBtn" type="button" aria-label="解释 H_other 与拒答门槛" title="解释 H_other">说明</button>
                   </header>
                   <div class="hother-line">
                     <strong id="hotherValue">—</strong>
@@ -377,12 +507,10 @@
                       <code class="audit-hash" id="auditHash">—</code>
                       <dl class="audit-facts" id="auditFacts"></dl>
                       <button class="btn btn-outline btn-small" id="copyAuditBtn" type="button">
-                        <span class="icon" data-icon="copy"></span>
                         <span>复制审计摘要</span>
                       </button>
                     </div>
                     <div class="safety-card">
-                      <span class="icon" data-icon="shield"></span>
                       <div>
                         <strong>责任边界</strong>
                         <p>结果用于科研决策辅助；进入真实设备或高风险流程前，必须完成领域校准、专家验收与安全联锁。</p>
@@ -407,14 +535,14 @@
   <aside class="assistant-drawer" id="assistantDrawer" aria-label="研究助手" aria-hidden="true">
     <header class="assistant-head">
       <div class="assistant-identity">
-        <span class="assistant-badge"><span class="icon" data-icon="message-circle"></span></span>
+        <span class="assistant-badge" aria-hidden="true">知</span>
         <div>
           <strong>研究助手</strong>
           <span><i class="status-dot"></i>已同步当前证据上下文</span>
         </div>
       </div>
       <button class="icon-btn" id="assistantCloseBtn" type="button" aria-label="关闭研究助手">
-        <span class="icon" data-icon="x"></span>
+        <span aria-hidden="true">×</span>
       </button>
     </header>
     <div class="assistant-context" id="assistantContext">当前场景 · 等待分析</div>
@@ -428,7 +556,7 @@
     <form class="assistant-composer" id="assistantForm">
       <textarea id="assistantInput" rows="1" placeholder="追问拒答依据、公式含义或下一步实验…" aria-label="向研究助手提问"></textarea>
       <button class="send-btn" id="assistantSendBtn" type="submit" aria-label="发送问题">
-        <span class="icon" data-icon="send"></span>
+        发送
       </button>
     </form>
     <p class="assistant-disclaimer">回答基于当前分析结果；配置 DeepSeek 后由模型润色表达。所有数值与结论仍以本地分析引擎为准。</p>
@@ -442,13 +570,12 @@
           <h2 id="dataDialogTitle">导入实验数据</h2>
         </div>
         <button class="icon-btn" type="button" data-close-dialog aria-label="关闭导入弹窗">
-          <span class="icon" data-icon="x"></span>
+          <span aria-hidden="true">×</span>
         </button>
       </header>
       <div class="dialog-body">
         <p class="dialog-lead">粘贴 CSV / JSON，或上传文件。至少 4 行有效数据，每行需包含温度与转化率；系统会保留原始值并生成新的证据链。</p>
         <div class="data-drop" id="dataDrop">
-          <span class="drop-icon"><span class="icon" data-icon="upload"></span></span>
           <div>
             <strong>拖拽 CSV / JSON 文件到这里</strong>
             <span id="fileHint">也支持选择本地文件；数据仅在本次本地分析中使用</span>
@@ -490,8 +617,8 @@
           <button class="btn btn-quiet" type="button" data-close-dialog>取消</button>
           <button class="btn btn-outline" id="refillDemoBtn" type="button">填入当前场景</button>
           <button class="btn btn-primary" id="runImportBtn" type="button">
-            <span class="icon" data-icon="play"></span>
             <span>运行分析</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
           </button>
         </div>
       </footer>
@@ -508,7 +635,7 @@
         <div class="dialog-head-actions">
           <span class="soft-tag tone-green"><i class="status-dot"></i>证据链已封装</span>
           <button class="icon-btn" type="button" data-close-dialog aria-label="关闭报告预览">
-            <span class="icon" data-icon="x"></span>
+            <span aria-hidden="true">×</span>
           </button>
         </div>
       </header>
@@ -525,11 +652,9 @@
         <span class="dialog-foot-note">报告包含数据指纹、决策链与人工确认要求。</span>
         <div class="dialog-actions">
           <button class="btn btn-outline" id="downloadMarkdownBtn" type="button">
-            <span class="icon" data-icon="download"></span>
             <span>下载 Markdown</span>
           </button>
           <button class="btn btn-primary" id="downloadDocxBtn" type="button">
-            <span class="icon" data-icon="download"></span>
             <span>下载 DOCX</span>
           </button>
         </div>
@@ -545,7 +670,7 @@
           <h2 id="experimentDialogTitle">受约束的实验候选集</h2>
         </div>
         <button class="icon-btn" type="button" data-close-dialog aria-label="关闭实验候选集">
-          <span class="icon" data-icon="x"></span>
+          <span aria-hidden="true">×</span>
         </button>
       </header>
       <div class="dialog-body" id="experimentDialogBody"></div>
@@ -554,7 +679,6 @@
         <div class="dialog-actions">
           <button class="btn btn-quiet" type="button" data-close-dialog>关闭</button>
           <button class="btn btn-primary" id="exportExperimentDialogBtn" type="button">
-            <span class="icon" data-icon="download"></span>
             <span>导出 CSV</span>
           </button>
         </div>
@@ -570,7 +694,7 @@
           <h2 id="infoDialogTitle">证据细节</h2>
         </div>
         <button class="icon-btn" type="button" data-close-dialog aria-label="关闭详情">
-          <span class="icon" data-icon="x"></span>
+          <span aria-hidden="true">×</span>
         </button>
       </header>
       <div class="dialog-body info-body" id="infoDialogBody"></div>
@@ -593,7 +717,7 @@
         <div class="dialog-head-actions">
           <span class="soft-tag tone-green"><i class="status-dot"></i>全部实时计算</span>
           <button class="icon-btn" type="button" data-close-dialog aria-label="关闭案例库">
-            <span class="icon" data-icon="x"></span>
+            <span aria-hidden="true">×</span>
           </button>
         </div>
       </header>
@@ -611,6 +735,6 @@
   </dialog>
 
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
-  <script src="/app.js?v=20261228b"></script>
+  <script src="/app.js?v=20261228c"></script>
 </body>
 </html>
