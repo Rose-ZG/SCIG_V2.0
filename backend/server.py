@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import re
@@ -16,8 +17,11 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from zhi_engine.analysis import analyze_dataset, build_report_markdown, demo_dataset
+from zhi_engine.chat import compose_answer, infer_intent
 from zhi_engine.deepseek_client import DeepSeekAPIError, DeepSeekSettings, generate_deepseek_answer, load_deepseek_settings
+from zhi_engine.interpretation import interpret_result
 from zhi_engine.reporting import build_report_docx
+from zhi_engine.scenarios import demo_scenarios
 from zhi_engine.store import ConversationStore, EphemeralConversationStore
 
 
@@ -218,79 +222,6 @@ def _normalize_assistant_text(text: str) -> str:
     return normalized.strip()
 
 
-def _infer_intent(text: str) -> str:
-    lowered = text.lower()
-    if any(word in text for word in ("报告", "汇报", "总结", "docx")):
-        return "report"
-    if any(word in text for word in ("订阅", "升级", "套餐", "方案")):
-        return "subscription"
-    if any(word in text for word in ("主题", "白蓝", "深蓝", "暗黑")):
-        return "theme"
-    if any(word in text for word in ("物理约束", "约束校验", "边界", "单调", "可行域")):
-        return "physics"
-    if any(word in text for word in ("符号回归", "符号", "候选方程", "机理解释")) or any(
-        word in lowered for word in ("symbolic", "llm")
-    ):
-        return "symbolic"
-    if any(word in text for word in ("假设", "排行", "排名", "排序", "推荐")):
-        return "ranking"
-    if any(word in text for word in ("曲线", "拟合", "模型", "动力学")) or any(
-        word in lowered for word in ("fit", "curve", "model")
-    ):
-        return "fit"
-    if any(word in text for word in ("异常", "离群", "问题", "偏差")):
-        return "anomaly"
-    if any(word in text for word in ("工作流", "agent", "api", "接入")):
-        return "workflow"
-    return "general"
-
-
-def _compose_answer(intent: str, result: dict[str, Any]) -> str:
-    best = result["recommended_model"]
-    physics = result.get("physics_constraints", {})
-    physics_summary = physics.get("data_profile", {}).get("summary", {})
-    rankings = physics.get("rankings", [])
-    if intent == "report":
-        return "我已经把当前分析整理进报告流程了，点“生成报告”就能直接下载 DOCX。"
-    if intent == "subscription":
-        return "订阅区已经压缩成小入口了，点一下就能切换方案。"
-    if intent == "theme":
-        return "主题支持切换，包含暗黑、白蓝和深蓝。"
-    if intent == "physics":
-        return (
-            "物理约束校验已完成："
-            f"当前物理评分为 {physics_summary.get('score', result['summary'].get('physics_score', '-'))}，"
-            f"边界越界 {physics_summary.get('boundary_violations', 0)} 个，"
-            f"单调违例 {physics_summary.get('trend_violation_count', 0)} 个；"
-            "分析面板可以查看可行域投影和具体违规项。"
-        )
-    if intent == "symbolic":
-        symbolic = result.get("symbolic_regression_layer", {})
-        best_formula = symbolic.get("best_formula") or {}
-        formula = best_formula.get("equation") or best.get("equation")
-        names = "、".join(model["name"] for model in result["models"][:3])
-        return (
-            "LLM + 符号回归层已切到真实公式搜索流程："
-            f"SR 算子已经用 + - * / 生成并评估 {names}。"
-            f"当前最优显式公式是：{formula}。"
-            "智能引擎负责理解用户描述、解释公式和给出下一步实验建议，公式搜索与物理约束评分仍由后端可追溯执行。"
-        )
-    if intent == "ranking":
-        top = rankings[0] if rankings else {"name": best["name"], "constraint_score": best["constraint"]["score"]}
-        return (
-            f"假设性排行已完成：第 1 名是 {top['name']}，"
-            f"约束评分 {top.get('constraint_score', '-')}; "
-            f"综合拟合与物理可行性后，推荐采用 {best['name']} 作为当前主假设。"
-        )
-    if intent == "fit":
-        return f"基于当前数据，我优先推荐 {best['name']}，它的 R² 为 {best['r2']:.3f}，公式为：{best['equation']}。"
-    if intent == "anomaly":
-        return f"当前识别到 {result['summary']['anomaly_count']} 个异常点。"
-    if intent == "workflow":
-        return "这套系统现在就是轻量 agent：先识别意图，再做分析、诊断和报告。后续可以无缝接外部 API。"
-    return "我可以帮你筛模型、拟合曲线、找异常点，并把结果整理成对话里的报告。"
-
-
 @lru_cache(maxsize=1)
 def _demo_analysis() -> dict[str, Any]:
     return analyze_dataset(demo_dataset())
@@ -304,6 +235,7 @@ def _bootstrap_payload(runtime: Runtime | None = None) -> dict[str, Any]:
         "llm_provider": runtime.deepseek.public_state() if runtime else load_deepseek_settings().public_state(mode="offline_demo"),
         "conversations": runtime.store.list_conversations() if runtime else [],
         "dataset": demo_dataset(),
+        "demo_scenarios": demo_scenarios(),
         "themes": [
             {"key": "dark", "name": "暗黑"},
             {"key": "light", "name": "白蓝"},
@@ -394,6 +326,25 @@ async def analyze(request: Request) -> JSONResponse:
     return JSONResponse(result)
 
 
+@app.post("/api/interpret")
+async def interpret(request: Request) -> JSONResponse:
+    payload = await _read_payload(request)
+    result = payload.get("result")
+    if not isinstance(result, dict) or not result.get("summary"):
+        try:
+            result = analyze_dataset(payload.get("dataset") or demo_dataset())
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail={"error": str(exc)}) from exc
+    context = payload.get("context")
+    response = await asyncio.to_thread(
+        interpret_result,
+        result,
+        _get_runtime().deepseek,
+        context=context if isinstance(context, dict) else None,
+    )
+    return JSONResponse(response)
+
+
 @app.post("/api/chat")
 async def chat(request: Request) -> JSONResponse:
     payload = await _read_payload(request)
@@ -409,8 +360,8 @@ async def chat(request: Request) -> JSONResponse:
     except ValueError as exc:
         raise HTTPException(status_code=400, detail={"error": str(exc)}) from exc
 
-    intent = _infer_intent(text)
-    local_answer = _compose_answer(intent, result)
+    intent = infer_intent(text)
+    local_answer = compose_answer(intent, result)
     existing_conversation = runtime.store.get_conversation(conversation_id)
     request_history = _request_history(payload)
     conversation_context = existing_conversation or ({"messages": request_history} if request_history else None)
@@ -477,7 +428,7 @@ async def report(request: Request) -> Response:
             headers={"Content-Disposition": 'attachment; filename="zhigou-analysis-report.md"'},
         )
 
-    body = build_report_docx(result, title, logo_path=ASSETS / "logo.png")
+    body = build_report_docx(result, title, logo_path=ASSETS / "logo-report.png")
     return Response(
         body,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -505,4 +456,3 @@ def index() -> FileResponse:
 @app.get("/{path:path}")
 def static_files(path: str) -> FileResponse:
     return _static_response(path)
-

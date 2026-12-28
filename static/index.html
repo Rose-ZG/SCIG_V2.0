@@ -1,261 +1,616 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>知构引擎科研分析工作台</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#f2eee5" />
+  <meta name="description" content="知构引擎（SCIG）——面向小样本科研数据的证据感知科学判断与下一实验决策引擎。" />
+  <title>知构引擎 · 科研决策工作台</title>
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="stylesheet" href="/styles.css?v=20261228b" />
 </head>
 <body>
+  <a class="skip-link" href="#mainContent">跳到主要内容</a>
+
   <div class="app-shell">
-    <aside class="nav-panel" aria-label="主导航">
-      <div class="brand">
-        <img class="brand-logo" src="./assets/logo.png" alt="知构引擎 Logo" />
-        <div class="brand-copy">
-          <strong>知构引擎</strong>
-          <span>科研分析 Agent</span>
-        </div>
+    <aside class="sidebar" id="sidebar" aria-label="主导航">
+      <div class="sidebar-head">
+        <a class="brand" href="/" aria-label="知构引擎首页">
+          <span class="brand-mark">
+            <img src="/assets/logo-mark.webp" alt="" width="256" height="256" />
+          </span>
+          <span class="brand-copy">
+            <strong>知构引擎</strong>
+            <small>SCIG · 科研决策工作台</small>
+          </span>
+        </a>
+        <button class="icon-btn sidebar-close" id="sidebarCloseBtn" type="button" aria-label="关闭导航">
+          <span class="icon" data-icon="x"></span>
+        </button>
       </div>
 
-      <label class="search-box" aria-label="搜索历史">
-        <span class="icon" data-icon="search"></span>
-        <input id="historySearch" type="search" placeholder="搜索对话..." />
-      </label>
+      <div class="workspace-card">
+        <span class="micro-label">当前工作区</span>
+        <strong>催化与材料研究组</strong>
+        <span class="workspace-meta"><i class="status-dot"></i>商业演示空间</span>
+      </div>
 
-      <nav class="nav-actions">
-        <button class="nav-action primary-action" id="newChatBtn" type="button">
-          <span class="icon" data-icon="plus"></span>
-          <span>新建分析</span>
+      <nav class="side-nav" aria-label="页面章节">
+        <span class="micro-label">工作台</span>
+        <a class="side-link is-active" href="#brief" data-section-link="brief">
+          <span class="icon" data-icon="file-text"></span>
+          <span>决策简报</span>
+        </a>
+        <a class="side-link" href="#evidence" data-section-link="evidence">
+          <span class="icon" data-icon="git-branch"></span>
+          <span>论证路径</span>
+        </a>
+        <a class="side-link" href="#chartPanel" data-section-link="chartPanel">
+          <span class="icon" data-icon="activity"></span>
+          <span>拟合与实验</span>
+        </a>
+        <a class="side-link" href="#details" data-section-link="details">
+          <span class="icon" data-icon="shield"></span>
+          <span>证据与记录</span>
+        </a>
+        <button class="side-link as-button" id="guideBtn" type="button">
+          <span class="icon" data-icon="compass"></span>
+          <span>演示路线</span>
+          <span class="side-link-tail">?</span>
         </button>
-        <button class="nav-action" id="loadDemoBtn" type="button">
-          <span class="icon" data-icon="sparkles"></span>
-          <span>示例数据</span>
-        </button>
-        <button class="nav-action" id="importFileBtn" type="button">
-          <span class="icon" data-icon="upload"></span>
-          <span>导入数据</span>
-        </button>
-        <button class="nav-action" id="downloadReportBtn" type="button">
-          <span class="icon" data-icon="download"></span>
-          <span>生成报告</span>
-        </button>
-        <input id="fileInput" type="file" accept=".csv,.json,.txt" hidden />
       </nav>
 
-      <section class="history-section">
-        <div class="section-kicker">最近对话</div>
-        <div id="historyList" class="history-list"></div>
-      </section>
-
-      <section class="plan-dock">
-        <div>
-          <span class="section-kicker">当前订阅</span>
-          <strong id="planBadge">专业版</strong>
+      <section class="recent-block" aria-labelledby="recentTitle">
+        <div class="recent-head">
+          <span class="micro-label" id="recentTitle">最近分析</span>
+          <button class="text-btn" id="clearRecentBtn" type="button">清空</button>
         </div>
-        <button class="icon-button" id="subscriptionExpandBtn" type="button" title="展开订阅方案" aria-label="展开订阅方案">
-          <span class="icon" data-icon="chevrons"></span>
-        </button>
+        <div class="recent-list" id="recentList"></div>
       </section>
-    </aside>
 
-    <main class="chat-workspace">
-      <header class="app-header">
-        <div class="header-title">
-          <button class="icon-button mobile-only" id="mobileSidebarBtn" type="button" aria-label="打开导航">
-            <span class="icon" data-icon="menu"></span>
-          </button>
+      <div class="sidebar-foot">
+        <div class="engine-chip">
+          <i class="pulse-dot" id="enginePulseDot"></i>
           <div>
-            <div class="eyebrow">物理约束 · 符号回归 · 假设排行</div>
-            <h1>知构引擎科研分析工作台</h1>
+            <strong id="engineStatusTitle">正在连接引擎</strong>
+            <small id="engineStatusDetail">读取本地分析环境…</small>
           </div>
         </div>
-        <div class="header-actions">
-          <button class="soft-button status-button" id="llmStatusBtn" type="button" title="对话分析已就绪">
-            <span class="icon" data-icon="sparkles"></span>
-            <span id="llmStatusText">智能对话</span>
+        <div class="version-line">
+          <span>SCIG v0.5.0</span>
+          <span class="version-badge">演示原型</span>
+        </div>
+      </div>
+    </aside>
+    <button class="sidebar-scrim" id="sidebarScrim" type="button" aria-label="关闭导航" tabindex="-1"></button>
+
+    <main class="main" id="mainContent">
+      <header class="topbar" id="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="打开导航">
+            <span class="icon" data-icon="menu"></span>
           </button>
-          <button class="soft-button" id="themeToggleBtn" type="button">
-            <span class="icon" data-icon="palette"></span>
-            <span id="themeToggleText">白蓝主题</span>
+          <div class="crumb" aria-label="当前项目">
+            <span>研究案例</span>
+            <span class="crumb-sep">/</span>
+            <strong id="projectName">科研决策工作台</strong>
+          </div>
+        </div>
+        <div class="topbar-center">
+          <div class="scenario-tabs" id="scenarioTabs" role="tablist" aria-label="演示场景">
+            <span class="scenario-placeholder">正在载入案例…</span>
+          </div>
+          <button class="library-btn" id="openLibraryBtn" type="button" aria-label="打开数据案例库">
+            <span class="icon" data-icon="grid"></span>
+            <span class="library-btn-label">案例库</span>
+            <span class="library-count" id="libraryCount">—</span>
           </button>
-          <button class="soft-button" id="subscriptionToggleBtn" type="button">
-            <span class="icon" data-icon="badge"></span>
-            <span id="subscriptionToggleText">专业版</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-quiet" id="openAssistantBtn" type="button" aria-label="打开研究助手">
+            <span class="icon" data-icon="message-circle"></span>
+            <span>研究助手</span>
           </button>
-          <button class="icon-button" id="inspectorToggleBtn" type="button" title="展开分析面板" aria-label="展开分析面板">
-            <span class="icon" data-icon="panel"></span>
+          <button class="btn btn-quiet" id="openImportBtn" type="button" aria-label="导入实验数据">
+            <span class="icon" data-icon="upload"></span>
+            <span>导入数据</span>
+          </button>
+          <button class="btn btn-primary" id="openReportBtn" type="button" aria-label="生成分析报告">
+            <span class="icon" data-icon="file-text"></span>
+            <span>生成报告</span>
           </button>
         </div>
       </header>
 
-      <section class="chat-panel">
-        <div class="chat-status">
-          <span id="analysisStatus">准备分析</span>
-          <span id="datasetHint">当前使用示例数据</span>
+      <div class="analysis-progress" id="analysisProgress" aria-hidden="true"></div>
+
+      <div class="content" id="content">
+        <div class="connection-banner" id="connectionBanner" hidden>
+          <div>
+            <strong>无法连接本地分析引擎</strong>
+            <p id="connectionBannerText">请确认本地服务已启动，然后重新连接。当前页面不会显示伪造的分析结果。</p>
+          </div>
+          <button class="btn btn-outline btn-small" id="retryConnectionBtn" type="button">重新连接</button>
         </div>
 
-        <div id="messages" class="messages"></div>
-
-        <div class="quick-actions" id="quickActions">
-          <button type="button">帮我筛选最合适的物理模型</button>
-          <button type="button">生成一份 DOCX 报告</button>
-          <button type="button">检查物理约束有没有违规</button>
-          <button type="button">解释当前拟合公式</button>
-        </div>
-
-        <form class="composer" id="composerForm">
-          <textarea id="chatInput" rows="1" placeholder="给知构引擎发送消息，或粘贴实验数据让它分析..."></textarea>
-          <div class="composer-toolbar">
-            <div class="composer-tools">
-              <button class="tool-button" id="runAnalysisBtn" type="button">
-                <span class="icon" data-icon="scan"></span>
-                <span>分析</span>
+        <section class="brief" id="brief" aria-labelledby="briefTitle">
+          <div class="brief-main">
+            <div class="brief-meta-row">
+              <span class="status-badge tone-neutral" id="decisionBadge">
+                <i class="badge-dot"></i>
+                <span id="decisionBadgeText">正在读取证据链</span>
+              </span>
+              <span class="brief-meta-item" id="briefSceneLabel">科研决策简报</span>
+              <span class="brief-meta-item" id="briefUpdatedAt">分析准备中</span>
+            </div>
+            <h1 class="brief-title" id="briefTitle">正在整理这次分析…</h1>
+            <p class="brief-lead" id="briefLead">模型正在把约束、统计证据、稳定性和开放集判断收拢成一个可解释的结论。</p>
+            <div class="brief-facts" aria-label="关键读数">
+              <div class="brief-fact">
+                <span>证据置信度</span>
+                <strong id="briefConfidenceInline">—</strong>
+              </div>
+              <div class="brief-fact">
+                <span>开放集 H_other</span>
+                <strong id="briefRiskInline">—</strong>
+              </div>
+              <div class="brief-fact">
+                <span>建议下一步</span>
+                <button class="brief-fact-link" id="briefActionBtn" type="button">等待分析</button>
+              </div>
+            </div>
+            <div class="brief-actions">
+              <button class="btn btn-ink" id="briefEvidenceBtn" type="button">
+                <span>查看论证</span>
+                <span class="icon" data-icon="arrow-right"></span>
               </button>
-              <button class="tool-button" id="clearDataBtn" type="button">
-                <span class="icon" data-icon="trash"></span>
-                <span>清空</span>
-              </button>
-              <button class="tool-button" id="reportPreviewBtn" type="button">
-                <span class="icon" data-icon="report"></span>
+              <button class="btn btn-outline" id="briefReportBtn" type="button">
+                <span class="icon" data-icon="eye"></span>
                 <span>预览报告</span>
               </button>
+              <span class="brief-identity">数据指纹 <code id="briefHash">—</code></span>
             </div>
-            <button class="send-button" id="sendBtn" type="submit" aria-label="发送">
-              <span class="icon" data-icon="send"></span>
-            </button>
           </div>
-        </form>
-      </section>
+
+          <aside class="research-note" id="researchNote" aria-label="研究解读">
+            <div class="note-head">
+              <span class="note-label">研究解读</span>
+              <span class="note-source" id="noteSource">准备中</span>
+            </div>
+            <h2 class="note-title" id="noteTitle">正在阅读今天的证据…</h2>
+            <p class="note-body" id="noteBody">系统会先给出本地解读，再在可用时请 DeepSeek 基于同一份分析结果润色表达。</p>
+            <button class="note-follow" id="noteFollowUpBtn" type="button" hidden>
+              <span>继续追问</span>
+              <span class="icon" data-icon="arrow-right"></span>
+            </button>
+          </aside>
+        </section>
+
+        <section class="chain-section" id="evidence" aria-labelledby="evidenceTitle">
+          <header class="section-heading">
+            <h2 class="section-title" id="evidenceTitle">论证路径</h2>
+            <p class="section-desc">从物理可行性到下一步行动，每一步都保留判断状态；点击任一节点查看检查口径。</p>
+          </header>
+          <div class="evidence-chain" id="evidenceChain" role="group" aria-label="五步论证路径"></div>
+        </section>
+
+        <div class="analysis-layout">
+          <section class="panel chart-panel" id="chartPanel" aria-labelledby="chartTitle">
+            <header class="panel-head">
+              <div>
+                <h2 class="panel-title" id="chartTitle">拟合与不确定性</h2>
+                <p class="panel-subtitle">观测、候选机制与下一次实验的位置</p>
+              </div>
+              <div class="panel-tools">
+                <span class="model-chip" id="chartModelChip">等待分析</span>
+                <button class="text-btn is-accent" id="backToRankingBtn" type="button" hidden>查看候选机制</button>
+                <button class="text-btn is-accent" id="restoreRecommendedBtn" type="button" hidden>恢复推荐模型</button>
+              </div>
+            </header>
+            <div class="chart-legend" aria-label="图例">
+              <span class="legend-item"><i class="legend-dot observed"></i>观测点</span>
+              <span class="legend-item"><i class="legend-line model"></i>候选机制拟合</span>
+              <span class="legend-item" id="chartLegendBand"><i class="legend-swatch band"></i>Bootstrap 90% 预测带</span>
+              <span class="legend-item"><i class="legend-dot anomaly"></i>异常点</span>
+              <span class="legend-item"><i class="legend-diamond"></i>下一实验点</span>
+            </div>
+            <div class="chart-frame" id="chartFrame">
+              <div class="chart-canvas" id="chart" role="img" aria-label="观测点与模型拟合曲线图"></div>
+              <div class="chart-tooltip" id="chartTooltip" role="status" hidden></div>
+            </div>
+            <p class="chart-caption" id="chartCaption">正在准备图谱…</p>
+            <div class="formula-row">
+              <span class="formula-label">当前方程</span>
+              <code id="formulaText">—</code>
+              <button class="icon-btn formula-copy" id="copyFormulaBtn" type="button" aria-label="复制当前公式" title="复制公式">
+                <span class="icon" data-icon="copy"></span>
+              </button>
+            </div>
+          </section>
+
+          <aside class="workspace-rail" aria-label="下一步实验">
+            <section class="experiment-panel" id="experimentPanel" aria-labelledby="experimentTitle">
+              <header class="experiment-head">
+                <div>
+                  <p class="eyebrow">下一步实验</p>
+                  <h2 class="experiment-title" id="experimentTitle">先验证，再定论</h2>
+                </div>
+                <span class="pill-lime" id="experimentConfirmBadge">需人工确认</span>
+              </header>
+              <div class="experiment-hero">
+                <span class="hero-label">建议温度</span>
+                <div class="hero-value"><strong id="nextTemp">—</strong><span>°C</span></div>
+                <p class="hero-copy" id="nextExperimentCopy">等待分析结果后生成受约束的实验方案。</p>
+              </div>
+              <div class="experiment-metrics">
+                <div><span>预计转化率</span><strong id="expPredicted">—</strong></div>
+                <div><span>期望信息增益</span><strong id="expGain">—</strong></div>
+                <div><span>估算成本</span><strong id="expCost">—</strong></div>
+                <div><span>实验区域</span><strong id="expRegion">—</strong></div>
+              </div>
+              <div class="experiment-candidates" id="experimentCandidates"></div>
+              <div class="experiment-actions">
+                <button class="btn btn-paper" id="exportExperimentBtn" type="button">
+                  <span class="icon" data-icon="download"></span>
+                  <span>导出实验计划</span>
+                </button>
+                <button class="btn btn-dark-ghost" id="openExperimentDetailBtn" type="button">查看候选点</button>
+              </div>
+              <p class="experiment-note">系统只提供决策建议，不直接控制设备；执行前需研究人员与安全负责人确认。</p>
+            </section>
+          </aside>
+        </div>
+
+        <section class="details-section" id="details" aria-labelledby="detailsTitle">
+          <header class="details-head">
+            <div>
+              <h2 class="section-title" id="detailsTitle">证据与记录</h2>
+              <p class="section-desc">需要追查时再看细节；决策时，只保留与判断直接相关的信息。</p>
+            </div>
+            <div class="tabs details-tabs" id="detailsTabs" role="tablist" aria-label="证据视图">
+              <button class="details-tab is-active" type="button" role="tab" aria-selected="true" data-details-tab="models">候选机制 <span class="tab-count" id="modelsTabCount">—</span></button>
+              <button class="details-tab" type="button" role="tab" aria-selected="false" data-details-tab="risk">风险与异常 <span class="tab-count" id="riskTabCount">—</span></button>
+              <button class="details-tab" type="button" role="tab" aria-selected="false" data-details-tab="audit">数据与审计</button>
+              <span class="tab-indicator" id="detailsIndicator" aria-hidden="true"></span>
+            </div>
+          </header>
+          <div class="details-body" id="detailsBody">
+            <div class="details-pane is-active" data-details-pane="models">
+              <section class="ranking-panel" id="rankingPanel" aria-labelledby="rankingTitle">
+                <header class="block-head">
+                  <div>
+                    <h3 class="block-title" id="rankingTitle">全部候选机制</h3>
+                    <p class="block-subtitle">综合科学约束、统计证据与稳定性，而不是只看拟合误差。</p>
+                  </div>
+                  <div class="panel-tools">
+                    <span class="panel-meta" id="rankingCount">—</span>
+                    <button class="text-btn is-accent" id="toggleAllModelsBtn" type="button" hidden>展开全部</button>
+                  </div>
+                </header>
+                <div class="table-scroll">
+                  <table class="ranking-table">
+                    <thead>
+                      <tr>
+                        <th scope="col" class="col-rank">排名</th>
+                        <th scope="col">候选机制</th>
+                        <th scope="col" class="col-score">证据分</th>
+                        <th scope="col" class="col-gates">门控</th>
+                        <th scope="col" class="col-num">R²</th>
+                        <th scope="col" class="col-num">CV-RMSE</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rankingBody">
+                      <tr><td colspan="6" class="table-empty">正在生成候选机制排行…</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="block-note" id="rankingFoot">点击任一候选，可切换上方拟合曲线进行对比。</p>
+              </section>
+            </div>
+
+            <div class="details-pane" data-details-pane="risk">
+              <div class="risk-grid">
+                <section class="risk-block open-set-block" id="openSetPanel" aria-labelledby="openSetTitle">
+                  <header class="block-head">
+                    <div>
+                      <h3 class="block-title" id="openSetTitle">开放集判断</h3>
+                      <p class="block-subtitle">候选机制库之外，数据还有多少没有被解释？</p>
+                    </div>
+                    <button class="icon-btn help-btn" id="openSetHelpBtn" type="button" aria-label="解释 H_other 与拒答门槛" title="解释 H_other">
+                      <span class="icon" data-icon="info"></span>
+                    </button>
+                  </header>
+                  <div class="hother-line">
+                    <strong id="hotherValue">—</strong>
+                    <span>H_other</span>
+                    <span class="hother-threshold">拒答阈值 35%</span>
+                  </div>
+                  <div class="risk-meter" aria-hidden="true">
+                    <i id="hotherMeter"></i>
+                    <span class="risk-threshold-mark" style="left:35%"></span>
+                  </div>
+                  <span class="open-set-verdict" id="openSetVerdict">等待判断</span>
+                  <p class="open-set-summary" id="openSetSummary">正在核对候选机制库之外的剩余解释力…</p>
+                  <div class="posterior-block">
+                    <div class="posterior-head"><span>当前后验分布</span><span id="posteriorTotal">—</span></div>
+                    <div class="posterior-stack" id="posteriorStack" aria-label="后验概率分布"></div>
+                    <div class="posterior-legend" id="posteriorLegend"></div>
+                  </div>
+                  <div class="trigger-list" id="openSetTriggers"></div>
+                  <p class="block-note">H_other 为候选机制库之外的剩余解释力，是可解释的启发式概率，不等同于经领域校准的真实因果概率。</p>
+                </section>
+
+                <section class="risk-block anomaly-block" id="anomalyPanel" aria-labelledby="anomalyTitle">
+                  <header class="block-head">
+                    <div>
+                      <h3 class="block-title" id="anomalyTitle">异常复核</h3>
+                      <p class="block-subtitle">异常点只被标记与解释，不会被静默删除。</p>
+                    </div>
+                    <span class="soft-tag" id="anomalyBadge">等待分析</span>
+                  </header>
+                  <div class="anomaly-list" id="anomalyList">
+                    <div class="skeleton-line"></div>
+                    <div class="skeleton-line short"></div>
+                  </div>
+                  <p class="block-note">建议优先核对批次、原始记录与仪器校准，再决定是否复测。</p>
+                </section>
+              </div>
+            </div>
+
+            <div class="details-pane" data-details-pane="audit">
+              <section class="audit-panel" id="audit" aria-label="数据与审计">
+                <div class="audit-grid">
+                  <div class="audit-main">
+                    <div class="audit-tabs" role="tablist" aria-label="审计视图">
+                      <button class="audit-tab is-active" type="button" role="tab" aria-selected="true" data-audit-tab="rows">标准化数据</button>
+                      <button class="audit-tab" type="button" role="tab" aria-selected="false" data-audit-tab="contract">数据契约</button>
+                      <button class="audit-tab" type="button" role="tab" aria-selected="false" data-audit-tab="trace">决策轨迹</button>
+                    </div>
+                    <div class="audit-pane is-active" data-audit-pane="rows" id="auditRows"></div>
+                    <div class="audit-pane" data-audit-pane="contract" id="auditContract"></div>
+                    <div class="audit-pane" data-audit-pane="trace" id="auditTrace"></div>
+                  </div>
+                  <aside class="audit-aside">
+                    <div class="audit-summary-card">
+                      <span class="micro-label">本次分析指纹</span>
+                      <code class="audit-hash" id="auditHash">—</code>
+                      <dl class="audit-facts" id="auditFacts"></dl>
+                      <button class="btn btn-outline btn-small" id="copyAuditBtn" type="button">
+                        <span class="icon" data-icon="copy"></span>
+                        <span>复制审计摘要</span>
+                      </button>
+                    </div>
+                    <div class="safety-card">
+                      <span class="icon" data-icon="shield"></span>
+                      <div>
+                        <strong>责任边界</strong>
+                        <p>结果用于科研决策辅助；进入真实设备或高风险流程前，必须完成领域校准、专家验收与安全联锁。</p>
+                      </div>
+                    </div>
+                  </aside>
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <footer class="page-footer">
+          <span>知构引擎 SCIG · 证据感知科研决策原型</span>
+          <span>让模型给出答案之前，先让证据经得起追问。</span>
+        </footer>
+      </div>
     </main>
-
-    <aside class="inspector-panel" id="inspectorPanel" aria-label="分析面板">
-      <div class="inspector-head">
-        <div>
-          <span class="section-kicker">实时分析</span>
-          <strong>实验数据驾驶舱</strong>
-        </div>
-        <button class="icon-button mobile-only" id="closeInspectorBtn" type="button" aria-label="关闭分析面板">
-          <span class="icon" data-icon="close"></span>
-        </button>
-      </div>
-
-      <div class="inspector-tabs" id="inspectorTabs" role="tablist" aria-label="分析面板视图">
-        <button class="active" type="button" data-inspector-tab="analysis">
-          <span class="icon" data-icon="scan"></span>
-          <span>分析</span>
-        </button>
-        <button type="button" data-inspector-tab="data">
-          <span class="icon" data-icon="database"></span>
-          <span>数据</span>
-        </button>
-        <button type="button" data-inspector-tab="report">
-          <span class="icon" data-icon="report"></span>
-          <span>报告</span>
-        </button>
-        <button type="button" data-inspector-tab="plan">
-          <span class="icon" data-icon="badge"></span>
-          <span>订阅</span>
-        </button>
-      </div>
-
-      <section class="metrics-grid inspector-view active" data-inspector-view="analysis">
-        <div class="metric">
-          <span>推荐模型</span>
-          <strong id="bestModel">-</strong>
-        </div>
-        <div class="metric">
-          <span>置信度</span>
-          <strong id="confidenceValue">-</strong>
-        </div>
-        <div class="metric">
-          <span>异常点</span>
-          <strong id="anomalyValue">-</strong>
-        </div>
-      </section>
-
-      <section class="inspector-card dataset-card inspector-view" data-inspector-view="data">
-        <div class="card-head">
-          <strong>数据输入</strong>
-          <span>CSV / JSON</span>
-        </div>
-        <textarea id="datasetInput" rows="9" spellcheck="false"></textarea>
-      </section>
-
-      <section class="inspector-card inspector-view active" data-inspector-view="analysis">
-        <div class="card-head">
-          <strong>拟合曲线</strong>
-          <span>观测 vs 模型</span>
-        </div>
-        <div id="chart" class="chart"></div>
-      </section>
-
-      <section class="inspector-card inspector-view active" data-inspector-view="analysis">
-        <div class="card-head">
-          <strong>物理约束校验</strong>
-          <span id="physicsSummary">等待分析</span>
-        </div>
-        <div id="physicsViolationList" class="physics-list"></div>
-      </section>
-
-      <section class="inspector-card inspector-view active" data-inspector-view="analysis">
-        <div class="card-head">
-          <strong>假设排行</strong>
-          <span>拟合 + 约束</span>
-        </div>
-        <div id="modelGrid" class="model-grid"></div>
-      </section>
-
-      <section class="inspector-card inspector-view active" data-inspector-view="analysis">
-        <div class="card-head">
-          <strong>异常诊断</strong>
-          <span>残差复核</span>
-        </div>
-        <div id="anomalyList" class="anomaly-list"></div>
-      </section>
-
-      <section class="inspector-card inspector-view" data-inspector-view="report">
-        <div class="card-head">
-          <strong>报告预览</strong>
-          <span>可下载 DOCX</span>
-        </div>
-        <div id="reportPreview" class="report-preview"></div>
-        <button class="mini-button block-button" id="reportPanelDownloadBtn" type="button">
-          <span class="icon" data-icon="download"></span>
-          <span>下载 DOCX 报告</span>
-        </button>
-      </section>
-
-      <section class="inspector-card compact-section inspector-view" data-inspector-view="plan">
-        <div class="card-head">
-          <strong>订阅方案</strong>
-          <span>点击切换</span>
-        </div>
-        <div id="subscriptionDock" class="subscription-dock"></div>
-        <div id="subscriptionCards" class="subscription-cards hidden"></div>
-      </section>
-
-    </aside>
   </div>
 
-  <div id="reportModal" class="report-modal hidden" aria-hidden="true">
-    <div class="report-modal-panel">
-      <div class="modal-head">
-        <strong>对话中生成的分析报告</strong>
-        <div class="modal-actions">
-          <button class="soft-button" id="reportModalDownloadBtn" type="button">
+  <button class="drawer-scrim" id="assistantScrim" type="button" aria-label="关闭研究助手" tabindex="-1"></button>
+  <aside class="assistant-drawer" id="assistantDrawer" aria-label="研究助手" aria-hidden="true">
+    <header class="assistant-head">
+      <div class="assistant-identity">
+        <span class="assistant-badge"><span class="icon" data-icon="message-circle"></span></span>
+        <div>
+          <strong>研究助手</strong>
+          <span><i class="status-dot"></i>已同步当前证据上下文</span>
+        </div>
+      </div>
+      <button class="icon-btn" id="assistantCloseBtn" type="button" aria-label="关闭研究助手">
+        <span class="icon" data-icon="x"></span>
+      </button>
+    </header>
+    <div class="assistant-context" id="assistantContext">当前场景 · 等待分析</div>
+    <div class="assistant-messages" id="assistantMessages" aria-live="polite"></div>
+    <div class="assistant-prompts" id="assistantPrompts" aria-label="推荐问题">
+      <button type="button" data-prompt="为什么触发拒答？">为什么触发拒答？</button>
+      <button type="button" data-prompt="解释当前拟合公式">解释当前拟合公式</button>
+      <button type="button" data-prompt="检查物理约束">检查物理约束</button>
+      <button type="button" data-prompt="下一步实验怎么做？">下一步实验怎么做？</button>
+    </div>
+    <form class="assistant-composer" id="assistantForm">
+      <textarea id="assistantInput" rows="1" placeholder="追问拒答依据、公式含义或下一步实验…" aria-label="向研究助手提问"></textarea>
+      <button class="send-btn" id="assistantSendBtn" type="submit" aria-label="发送问题">
+        <span class="icon" data-icon="send"></span>
+      </button>
+    </form>
+    <p class="assistant-disclaimer">回答基于当前分析结果；配置 DeepSeek 后由模型润色表达。所有数值与结论仍以本地分析引擎为准。</p>
+  </aside>
+
+  <dialog class="dialog modal-lg" id="dataDialog" aria-labelledby="dataDialogTitle">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <div>
+          <p class="eyebrow">数据输入</p>
+          <h2 id="dataDialogTitle">导入实验数据</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="关闭导入弹窗">
+          <span class="icon" data-icon="x"></span>
+        </button>
+      </header>
+      <div class="dialog-body">
+        <p class="dialog-lead">粘贴 CSV / JSON，或上传文件。至少 4 行有效数据，每行需包含温度与转化率；系统会保留原始值并生成新的证据链。</p>
+        <div class="data-drop" id="dataDrop">
+          <span class="drop-icon"><span class="icon" data-icon="upload"></span></span>
+          <div>
+            <strong>拖拽 CSV / JSON 文件到这里</strong>
+            <span id="fileHint">也支持选择本地文件；数据仅在本次本地分析中使用</span>
+          </div>
+          <button class="btn btn-outline btn-small" id="pickFileBtn" type="button">选择文件</button>
+          <input id="fileInput" type="file" accept=".csv,.json,.txt" hidden />
+        </div>
+        <label class="field-label" for="datasetInput">数据内容</label>
+        <textarea id="datasetInput" class="data-textarea" rows="10" spellcheck="false" placeholder="temperature,conversion,batch&#10;40,0.16,A01&#10;50,0.205,A01&#10;..."></textarea>
+        <div class="import-options">
+          <label class="select-field">
+            <span>温度单位</span>
+            <select id="tempUnitInput">
+              <option value="">按数据/自动识别</option>
+              <option value="C">摄氏度 °C</option>
+              <option value="K">开尔文 K</option>
+              <option value="F">华氏度 °F</option>
+            </select>
+          </label>
+          <label class="select-field">
+            <span>响应单位</span>
+            <select id="convUnitInput">
+              <option value="">按数据/自动识别</option>
+              <option value="fraction">比例 0–1</option>
+              <option value="percent">百分比 0–100</option>
+            </select>
+          </label>
+          <p class="import-tip">未在数据中指定单位时，将使用这里的全局设置；默认按摄氏度与比例处理。</p>
+        </div>
+        <div class="form-error" id="importError" role="alert" hidden></div>
+        <details class="data-help">
+          <summary>查看最小数据要求与字段示例</summary>
+          <p>支持温度别名 <code>temp / t / x / 温度</code>，转化率别名 <code>response / yield / y / 转化率</code>；可选列包括 <code>uncertainty</code>、<code>batch</code>、<code>sample_id</code>、<code>instrument</code>、<code>operator</code>、<code>replicate</code>、<code>recorded_at</code>、<code>source</code>。</p>
+        </details>
+      </div>
+      <footer class="dialog-foot">
+        <span class="dialog-foot-note">导入后将替换当前工作台数据，不会覆盖演示场景。</span>
+        <div class="dialog-actions">
+          <button class="btn btn-quiet" type="button" data-close-dialog>取消</button>
+          <button class="btn btn-outline" id="refillDemoBtn" type="button">填入当前场景</button>
+          <button class="btn btn-primary" id="runImportBtn" type="button">
+            <span class="icon" data-icon="play"></span>
+            <span>运行分析</span>
+          </button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog class="dialog modal-xl" id="reportDialog" aria-labelledby="reportDialogTitle">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <div>
+          <p class="eyebrow">交付物</p>
+          <h2 id="reportDialogTitle">科研分析报告</h2>
+        </div>
+        <div class="dialog-head-actions">
+          <span class="soft-tag tone-green"><i class="status-dot"></i>证据链已封装</span>
+          <button class="icon-btn" type="button" data-close-dialog aria-label="关闭报告预览">
+            <span class="icon" data-icon="x"></span>
+          </button>
+        </div>
+      </header>
+      <div class="dialog-body report-dialog-body">
+        <div class="report-topline">
+          <span id="reportMetaTitle">——</span>
+          <span>Markdown 预览 · 可导出 DOCX</span>
+        </div>
+        <article class="report-preview" id="reportPreview">
+          <div class="report-loading"><i class="spinner"></i><span>正在生成报告预览…</span></div>
+        </article>
+      </div>
+      <footer class="dialog-foot">
+        <span class="dialog-foot-note">报告包含数据指纹、决策链与人工确认要求。</span>
+        <div class="dialog-actions">
+          <button class="btn btn-outline" id="downloadMarkdownBtn" type="button">
+            <span class="icon" data-icon="download"></span>
+            <span>下载 Markdown</span>
+          </button>
+          <button class="btn btn-primary" id="downloadDocxBtn" type="button">
             <span class="icon" data-icon="download"></span>
             <span>下载 DOCX</span>
           </button>
-          <button class="icon-button" id="closeReportModalBtn" type="button" aria-label="关闭">
-            <span class="icon" data-icon="close"></span>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog class="dialog modal-lg" id="experimentDialog" aria-labelledby="experimentDialogTitle">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <div>
+          <p class="eyebrow">实验计划</p>
+          <h2 id="experimentDialogTitle">受约束的实验候选集</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="关闭实验候选集">
+          <span class="icon" data-icon="x"></span>
+        </button>
+      </header>
+      <div class="dialog-body" id="experimentDialogBody"></div>
+      <footer class="dialog-foot">
+        <span class="dialog-foot-note">建议点需经研究人员与安全负责人确认后执行。</span>
+        <div class="dialog-actions">
+          <button class="btn btn-quiet" type="button" data-close-dialog>关闭</button>
+          <button class="btn btn-primary" id="exportExperimentDialogBtn" type="button">
+            <span class="icon" data-icon="download"></span>
+            <span>导出 CSV</span>
           </button>
         </div>
-      </div>
-      <div id="reportModalBody" class="report-preview"></div>
+      </footer>
     </div>
-  </div>
+  </dialog>
 
-  <div id="toast" class="toast" aria-live="polite"></div>
-  <script src="/app.js"></script>
+  <dialog class="dialog modal-md" id="infoDialog" aria-labelledby="infoDialogTitle">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <div>
+          <p class="eyebrow" id="infoDialogKicker">证据细节</p>
+          <h2 id="infoDialogTitle">证据细节</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="关闭详情">
+          <span class="icon" data-icon="x"></span>
+        </button>
+      </header>
+      <div class="dialog-body info-body" id="infoDialogBody"></div>
+      <footer class="dialog-foot">
+        <span class="dialog-foot-note">所有数值均来自当前分析结果。</span>
+        <div class="dialog-actions">
+          <button class="btn btn-primary" type="button" data-close-dialog>我知道了</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <dialog class="dialog modal-xl" id="libraryDialog" aria-labelledby="libraryDialogTitle">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <div>
+          <p class="eyebrow">数据案例库</p>
+          <h2 id="libraryDialogTitle">化学与材料实验数据</h2>
+        </div>
+        <div class="dialog-head-actions">
+          <span class="soft-tag tone-green"><i class="status-dot"></i>全部实时计算</span>
+          <button class="icon-btn" type="button" data-close-dialog aria-label="关闭案例库">
+            <span class="icon" data-icon="x"></span>
+          </button>
+        </div>
+      </header>
+      <div class="dialog-body library-dialog-body">
+        <p class="dialog-lead">三组核心演示之外，再载入十组化学、材料、热电与能源领域实验数据。每张卡片都对应一组温度—转化率（或相转化率）记录，点击后进入同一套证据链。</p>
+        <div class="library-grid" id="libraryGrid"></div>
+      </div>
+      <footer class="dialog-foot">
+        <span class="dialog-foot-note">共 <strong id="libraryFooterCount">—</strong> 组合成演示数据；原始值、批次、样品号、仪器与不确定度按数据契约保留。</span>
+        <div class="dialog-actions">
+          <button class="btn btn-quiet" type="button" data-close-dialog>关闭</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+  <script src="/app.js?v=20261228b"></script>
 </body>
 </html>

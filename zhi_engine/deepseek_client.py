@@ -115,7 +115,7 @@ def _build_messages(*, user_text: str, intent: str, result: dict, conversation: 
             "content": (
                 "你是知构引擎 Knowledge Structure Engine 的科研分析 Agent。"
                 "你需要用中文回答，语气专业、清晰、像真实软件里的助手。"
-                "你可以基于系统提供的本地分析结果解释物理约束、LLM+符号回归公式搜索、假设排行、异常诊断和报告生成。"
+                "你可以基于系统提供的本地分析结果解释物理约束、LLM+符号回归公式搜索、假设排行、开放集拒答、异常诊断、下一实验设计与报告生成。"
                 "不要编造未提供的数据、实验结论或 API 状态；如果信息不足，先说明需要哪些数据。"
                 "不要提及 DeepSeek、API key、模型供应商或内部调用状态。"
                 "公式必须用普通文本表达，例如 conversion = 0.12 + 0.0063 * T - 0.000012 * T^2。"
@@ -173,7 +173,22 @@ def _analysis_digest(intent: str, result: dict) -> dict:
         "anomalies": result.get("anomalies", [])[:6],
         "suggestions": result.get("suggestions", [])[:6],
         "workflow": result.get("workflow", []),
-        "report_capability": "当前系统可在对话内预览报告，并通过 /api/report 下载 DOCX。",
+        "open_set_decision": result.get("open_set_decision", {}),
+        "experiment_design": {
+            "objective": (result.get("experiment_design") or {}).get("objective"),
+            "constraints": (result.get("experiment_design") or {}).get("constraints", {}),
+            "recommended": (result.get("experiment_design") or {}).get("recommended", {}),
+            "candidates": (result.get("experiment_design") or {}).get("candidates", [])[:5],
+            "human_confirmation_required": (result.get("experiment_design") or {}).get("human_confirmation_required"),
+        },
+        "data_contract": result.get("data_contract", {}),
+        "audit": {
+            "engine_version": (result.get("audit") or {}).get("engine_version"),
+            "data_sha256": (result.get("audit") or {}).get("data_sha256"),
+            "random_seed": (result.get("audit") or {}).get("random_seed"),
+            "decision_trace": (result.get("audit") or {}).get("decision_trace", []),
+        },
+        "report_capability": "当前系统可预览报告，并通过 /api/report 下载 DOCX 或 Markdown。",
     }
 
 

@@ -74,6 +74,39 @@ class HttpSmokeTests(unittest.TestCase):
             payload = json.loads(response.read().decode("utf-8"))
         self.assertEqual(payload["deployment_mode"], "test")
         self.assertIn("hypothesis_ranking", payload)
+        scenarios = payload["demo_scenarios"]
+        self.assertEqual(len(scenarios), 13)
+        self.assertEqual(
+            {scenario["id"] for scenario in scenarios if scenario.get("quick")},
+            {"evidence-gap", "evidence-closed", "anomaly-review"},
+        )
+        self.assertTrue(
+            {
+                "thermoelectric-anneal",
+                "thermoelectric-selenization",
+            }.issubset({scenario["id"] for scenario in scenarios})
+        )
+
+    def test_health_endpoint(self) -> None:
+        with urllib.request.urlopen(f"{self.base_url}/api/health", timeout=10) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["status"], "ok")
+        self.assertEqual(payload["service"], "zhigou-engine")
+        self.assertEqual(payload["deployment_mode"], "test")
+
+    def test_interpret_endpoint_falls_back_without_llm(self) -> None:
+        request = urllib.request.Request(
+            f"{self.base_url}/api/interpret",
+            data=b"{}",
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=10) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(payload["source"], "local")
+        self.assertIn("note_title", payload)
+        self.assertIn("experiment_reason", payload)
+        self.assertIn("39.8%", payload["note"])
 
     def test_analyze_endpoint(self) -> None:
         body = json.dumps(
@@ -108,6 +141,7 @@ class HttpSmokeTests(unittest.TestCase):
         self.assertIn("evidence_gates", payload)
         self.assertIn("open_set_decision", payload)
         self.assertIn("experiment_design", payload)
+        self.assertEqual(len(payload["demo_scenarios"]), 13)
 
     def test_fastapi_analysis_works_without_external_database(self) -> None:
         dataset = {
@@ -164,6 +198,63 @@ class HttpSmokeTests(unittest.TestCase):
                 payload = json.loads(response.body.decode("utf-8"))
                 self.assertEqual(payload["llm"]["mode"], "local_fallback")
                 self.assertGreaterEqual(len(payload["conversation"]["messages"]), 3)
+        finally:
+            fastapi_server._runtime = previous_runtime
+
+    def test_fastapi_docx_report_returns_binary(self) -> None:
+        previous_runtime = fastapi_server._runtime
+        try:
+            with patch.dict(
+                os.environ,
+                {
+                    "ZHIGOU_DATABASE_URL": "",
+                    "ZHIGOU_REQUIRE_EXTERNAL_DB": "false",
+                    "ZHIGOU_REQUIRE_DEEPSEEK": "false",
+                    "DEEPSEEK_API_KEY": "",
+                },
+            ):
+                fastapi_server._runtime = None
+                response = asyncio.run(
+                    fastapi_server.report(
+                        _JsonRequest(
+                            {
+                                "dataset": {
+                                    "data": [
+                                        {"temperature": 40, "conversion": 0.16},
+                                        {"temperature": 60, "conversion": 0.28},
+                                        {"temperature": 80, "conversion": 0.41},
+                                        {"temperature": 100, "conversion": 0.54},
+                                    ],
+                                    "config": {"bootstrap_samples": 12, "symbolic_candidate_limit": 2},
+                                },
+                                "format": "docx",
+                            }
+                        )
+                    )
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertTrue(response.body.startswith(b"PK"))
+        finally:
+            fastapi_server._runtime = previous_runtime
+
+    def test_fastapi_interpret_falls_back_without_deepseek(self) -> None:
+        previous_runtime = fastapi_server._runtime
+        try:
+            with patch.dict(
+                os.environ,
+                {
+                    "ZHIGOU_DATABASE_URL": "",
+                    "ZHIGOU_REQUIRE_EXTERNAL_DB": "false",
+                    "ZHIGOU_REQUIRE_DEEPSEEK": "false",
+                    "DEEPSEEK_API_KEY": "",
+                },
+            ):
+                fastapi_server._runtime = None
+                response = asyncio.run(fastapi_server.interpret(_JsonRequest({})))
+                payload = json.loads(response.body.decode("utf-8"))
+                self.assertEqual(payload["source"], "local")
+                self.assertIn("note_title", payload)
+                self.assertIn("experiment_reason", payload)
         finally:
             fastapi_server._runtime = previous_runtime
 
