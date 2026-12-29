@@ -75,8 +75,10 @@ jobs:
         shell: pwsh
         run: |
           $version = "${{ steps.version.outputs.version }}"
-          Compress-Archive -Path "dist\SCIG" -DestinationPath "release\SCIG-Desktop-$version-windows-x64.zip" -CompressionLevel Optimal -Force
-          if ($LASTEXITCODE -ne 0) { throw "Portable ZIP creation failed" }
+          $zip = "release\SCIG-Desktop-$version-windows-x64.zip"
+          Compress-Archive -Path "dist\SCIG" -DestinationPath $zip -CompressionLevel Optimal -Force -ErrorAction Stop
+          if (-not (Test-Path $zip)) { throw "Portable ZIP creation failed" }
+          Write-Host "Portable ZIP: $((Get-Item $zip).Length) bytes"
 
       - name: Install Inno Setup
         shell: pwsh
