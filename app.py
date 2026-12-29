@@ -15,12 +15,22 @@ from backend.server import app
 from pg0 import Pg0
 
 from zhi_engine.analysis import analyze_dataset, build_report_markdown, demo_dataset
+from zhi_engine.auth import AuthError, AuthService, extract_session_token, is_json_content_type
 from zhi_engine.chat import compose_answer, infer_intent
 from zhi_engine.deepseek_client import DeepSeekAPIError, DeepSeekSettings, generate_deepseek_answer, load_deepseek_settings
 from zhi_engine.interpretation import interpret_result
 from zhi_engine.reporting import build_report_docx
+from zhi_engine.runtime_config import (
+    cookie_secure,
+    env_bool,
+    present_database_env_names,
+    resolve_database_url,
+    session_days,
+    trust_proxy,
+)
 from zhi_engine.scenarios import demo_scenarios, get_scenario, scenario_catalog
 from zhi_engine.store import ConversationStore
+from zhi_engine.user_store import EphemeralUserStore, PostgresUserStore
 
 
 ROOT = Path(__file__).resolve().parent
@@ -95,13 +105,6 @@ def _unwrap_latex_command(text: str, command: str) -> str:
     return "".join(chunks)
 
 
-def _env_bool(name: str, default: bool) -> bool:
-    value = os.environ.get(name)
-    if value is None:
-        return default
-    return value.strip().lower() in {"1", "true", "yes", "on"}
-
-
 def _deployment_mode() -> str:
     return os.environ.get("ZHIGOU_ENV", "development").strip().lower() or "development"
 
@@ -109,9 +112,12 @@ def _deployment_mode() -> str:
 @dataclass
 class AppRuntime:
     store: ConversationStore
+    user_store: PostgresUserStore | EphemeralUserStore
+    auth: AuthService
     deepseek: DeepSeekSettings
     pg0: Pg0 | None = None
     database_mode: str = "external"
+    database_source: str = "none"
     deployment_mode: str = "development"
 
     def close(self) -> None:
@@ -126,19 +132,31 @@ def build_runtime() -> AppRuntime:
     legacy_json = DATA / "conversations.json"
     deployment_mode = _deployment_mode()
     production = deployment_mode in {"prod", "production"}
-    require_external_db = _env_bool("ZHIGOU_REQUIRE_EXTERNAL_DB", production)
-    allow_embedded_db = _env_bool("ZHIGOU_ALLOW_EMBEDDED_DB", not require_external_db)
-    require_deepseek = _env_bool("ZHIGOU_REQUIRE_DEEPSEEK", production)
+    require_external_db = env_bool("ZHIGOU_REQUIRE_EXTERNAL_DB", production)
+    allow_embedded_db = env_bool("ZHIGOU_ALLOW_EMBEDDED_DB", not require_external_db)
+    require_deepseek = env_bool("ZHIGOU_REQUIRE_DEEPSEEK", production)
     deepseek_settings = load_deepseek_settings()
     if require_deepseek and not deepseek_settings.enabled:
         raise RuntimeError("生产环境需要配置 DEEPSEEK_API_KEY，不能以本地兜底模式启动。")
 
-    database_url = _clean_optional(os.environ.get("ZHIGOU_DATABASE_URL"))
+    database_url, database_source = resolve_database_url()
     if database_url:
+        user_store = PostgresUserStore(database_url)
+        auth = AuthService(
+            user_store,
+            database_mode="external",
+            deployment_mode=deployment_mode,
+            persistent=True,
+            cookie_secure=cookie_secure(deployment_mode),
+            session_days=session_days(),
+        )
         return AppRuntime(
             store=ConversationStore(database_url, legacy_json_path=legacy_json),
+            user_store=user_store,
+            auth=auth,
             deepseek=deepseek_settings,
             database_mode="external",
+            database_source=database_source or "external",
             deployment_mode=deployment_mode,
         )
 
@@ -162,11 +180,23 @@ def build_runtime() -> AppRuntime:
     if not database_url:
         pg0.stop()
         raise RuntimeError("embedded PostgreSQL did not expose a connection URI")
+    user_store = PostgresUserStore(database_url)
+    auth = AuthService(
+        user_store,
+        database_mode="embedded",
+        deployment_mode=deployment_mode,
+        persistent=True,
+        cookie_secure=cookie_secure(deployment_mode),
+        session_days=session_days(),
+    )
     return AppRuntime(
         store=ConversationStore(database_url, legacy_json_path=legacy_json),
+        user_store=user_store,
+        auth=auth,
         deepseek=deepseek_settings,
         pg0=pg0,
         database_mode="embedded",
+        database_source="embedded",
         deployment_mode=deployment_mode,
     )
 
@@ -178,7 +208,7 @@ class ZhigouServer(ThreadingHTTPServer):
 
 
 class AppHandler(BaseHTTPRequestHandler):
-    server_version = "ZhigouEngine/0.4"
+    server_version = "ZhigouEngine/0.8"
 
     @property
     def runtime(self) -> AppRuntime:
@@ -188,15 +218,26 @@ class AppHandler(BaseHTTPRequestHandler):
     def store(self) -> ConversationStore:
         return self.runtime.store
 
+    @property
+    def auth(self) -> AuthService:
+        return self.runtime.auth
+
     def log_message(self, fmt: str, *args: object) -> None:
         print(f"[{datetime.now().strftime('%H:%M:%S')}] {fmt % args}")
 
-    def send_json(self, payload: object, status: int = HTTPStatus.OK) -> None:
+    def send_json(
+        self,
+        payload: object,
+        status: int = HTTPStatus.OK,
+        headers: dict[str, str] | None = None,
+    ) -> None:
         body = json_bytes(payload)
         try:
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
+            for name, value in (headers or {}).items():
+                self.send_header(name, value)
             self.end_headers()
             self.wfile.write(body)
         except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
@@ -216,7 +257,83 @@ class AppHandler(BaseHTTPRequestHandler):
     def read_json(self) -> dict:
         length = int(self.headers.get("Content-Length", "0"))
         raw = self.rfile.read(length) if length else b"{}"
-        return json.loads(raw.decode("utf-8"))
+        payload = json.loads(raw.decode("utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("request body must be a JSON object")
+        return payload
+
+    def _auth_token(self) -> str | None:
+        return extract_session_token(self.headers.get("Cookie"))
+
+    def _auth_context(self) -> tuple[str, str]:
+        ip = self.client_address[0] if self.client_address else ""
+        if trust_proxy():
+            forwarded = self.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+            if forwarded:
+                ip = forwarded
+        return ip, self.headers.get("User-Agent", "")
+
+    def _auth_headers(self, cookie: str | None = None) -> dict[str, str]:
+        headers = {"Cache-Control": "no-store"}
+        if cookie is not None:
+            headers["Set-Cookie"] = cookie
+        return headers
+
+    def handle_auth_post(self, path: str, payload: dict) -> None:
+        ip, user_agent = self._auth_context()
+        if not is_json_content_type(self.headers.get("Content-Type")):
+            self.send_json(
+                {"error": "认证请求需使用 application/json。", "code": "unsupported_media_type"},
+                HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
+                headers=self._auth_headers(),
+            )
+            return
+        try:
+            if path == "/api/auth/register":
+                outcome = self.auth.register(
+                    display_name=payload.get("display_name", payload.get("name")),
+                    email=payload.get("email"),
+                    password=payload.get("password"),
+                    ip=ip,
+                    user_agent=user_agent,
+                )
+                self.send_json(
+                    outcome.state,
+                    HTTPStatus.CREATED,
+                    headers=self._auth_headers(self.auth.session_cookie(outcome.token or "")),
+                )
+                return
+            if path == "/api/auth/login":
+                outcome = self.auth.login(
+                    email=payload.get("email"),
+                    password=payload.get("password"),
+                    ip=ip,
+                    user_agent=user_agent,
+                )
+                self.send_json(
+                    outcome.state,
+                    HTTPStatus.OK,
+                    headers=self._auth_headers(self.auth.session_cookie(outcome.token or "")),
+                )
+                return
+            if path == "/api/auth/logout":
+                outcome = self.auth.logout(self._auth_token(), ip=ip, user_agent=user_agent)
+                self.send_json(
+                    outcome.state,
+                    HTTPStatus.OK,
+                    headers=self._auth_headers(self.auth.clear_session_cookie()),
+                )
+                return
+            self.send_json({"error": "unknown endpoint"}, HTTPStatus.NOT_FOUND, headers=self._auth_headers())
+        except AuthError as exc:
+            self.send_json(exc.as_dict(), exc.status, headers=self._auth_headers())
+        except Exception as exc:
+            print(f"[auth] {path} failed: {exc}")
+            self.send_json(
+                {"error": "账户服务暂时不可用，请稍后重试。", "code": "auth_unavailable"},
+                HTTPStatus.SERVICE_UNAVAILABLE,
+                headers=self._auth_headers(),
+            )
 
     def do_GET(self) -> None:
         path = urlparse(self.path).path
@@ -228,11 +345,27 @@ class AppHandler(BaseHTTPRequestHandler):
                     "service": "zhigou-engine",
                     "deployment_mode": self.runtime.deployment_mode,
                     "database_mode": self.runtime.database_mode,
+                    "database_source": self.runtime.database_source,
+                    "database_env": present_database_env_names(),
                     "persistence_enabled": self.runtime.database_mode in {"embedded", "external"},
+                    "auth_persistence": self.runtime.auth.persistent,
                     "deepseek_configured": bool(deepseek.get("enabled")),
                     "deepseek_model": deepseek.get("model"),
                 }
             )
+            return
+        if path == "/api/auth/session":
+            try:
+                state = self.auth.session_state(self._auth_token())
+            except Exception as exc:
+                print(f"[auth] session failed: {exc}")
+                self.send_json(
+                    {"error": "账户服务暂时不可用，请稍后重试。", "code": "auth_unavailable"},
+                    HTTPStatus.SERVICE_UNAVAILABLE,
+                    headers=self._auth_headers(),
+                )
+            else:
+                self.send_json(state, headers=self._auth_headers())
             return
         if path == "/api/bootstrap":
             sample_result = analyze_dataset(demo_dataset())
@@ -309,6 +442,9 @@ class AppHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             payload = self.read_json()
+            if path.startswith("/api/auth/"):
+                self.handle_auth_post(path, payload)
+                return
             if path == "/api/analyze":
                 dataset = payload.get("dataset") or demo_dataset()
                 result = analyze_dataset(dataset)
@@ -337,7 +473,8 @@ class AppHandler(BaseHTTPRequestHandler):
         except (ValueError, json.JSONDecodeError) as exc:
             self.send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
         except Exception as exc:
-            self.send_json({"error": f"server error: {exc}"}, HTTPStatus.INTERNAL_SERVER_ERROR)
+            print(f"[server] {path} failed: {exc}")
+            self.send_json({"error": "server error"}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def handle_interpret(self, payload: dict) -> None:
         result = payload.get("result")

@@ -100,19 +100,31 @@
     assistantMessages: [],
     assistantLoading: false,
     reportMarkdown: "",
+    auth: {
+      ready: false,
+      authenticated: false,
+      user: null,
+      persistent: null,
+      sessionDays: 30,
+      mode: "login",
+      intent: "account",
+      unavailable: false,
+    },
+    authBusy: false,
   };
 
   const el = {};
   const ELEMENT_IDS = [
-    "appShell", "coverScreen", "coverSkipBtn", "coverSkipLabel", "enterWorkbenchBtn", "coverLibraryBtn",
-    "coverEngineStatus", "coverPulseDot", "coverEdition", "badgeField", "engineBadge", "homeCoverBtn", "themeColorMeta",
+    "appShell", "coverScreen", "coverAccountBtn", "enterWorkbenchBtn", "coverLibraryBtn",
+    "coverEngineStatus", "coverPulseDot", "badgeField", "engineBadge", "homeCoverBtn", "themeColorMeta",
     "sidebar", "sidebarCloseBtn", "sidebarScrim", "menuBtn", "mainContent", "topbar", "content", "projectName",
+    "accountBtn", "accountAvatar", "accountName", "accountAction",
     "engineStatusTitle", "engineStatusDetail", "enginePulseDot", "engineChip",
     "scenarioTabs", "openLibraryBtn", "libraryCount", "libraryDialog", "libraryFilters", "libraryLead", "libraryGrid", "libraryFooterCount",
     "connectionBanner", "connectionBannerText", "retryConnectionBtn",
-    "brief", "decisionBadge", "decisionBadgeText", "briefSceneLabel", "briefUpdatedAt",
+    "brief", "decisionBadge", "decisionBadgeText",
     "briefTitle", "briefLead", "briefConfidenceInline", "briefRiskInline", "briefActionBtn",
-    "briefEvidenceBtn", "briefReportBtn", "briefHash",
+    "briefEvidenceBtn", "briefReportBtn",
     "researchNote", "noteSource", "noteTitle", "noteBody", "noteFollowUpBtn", "evidenceChain",
     "chartPanel", "chartModelChip", "restoreRecommendedBtn", "backToRankingBtn", "chartLegendBand",
     "chartFrame", "chart", "chartTooltip", "chartCaption", "formulaText", "copyFormulaBtn",
@@ -133,12 +145,19 @@
     "assistantPrompts", "assistantForm", "assistantInput", "assistantSendBtn",
     "openAssistantBtn", "openImportBtn", "openReportBtn", "audit",
     "auditRows", "auditContract", "auditTrace", "auditHash", "auditFacts", "copyAuditBtn",
+    "authDialog", "authTabs", "authTitle", "authLead", "authError",
+    "loginForm", "loginEmail", "loginPassword", "loginSubmit",
+    "registerForm", "registerName", "registerEmail", "registerPassword", "registerConfirm", "registerSubmit",
+    "authDbNote", "authGuestBtn", "authCloseBtn",
+    "accountDialog", "accountDialogAvatar", "accountDialogName", "accountDialogEmail",
+    "accountCreatedAt", "accountLastLoginAt", "accountStorageNote", "accountLogoutBtn",
     "toastRegion",
   ];
 
   let scrollSpyFrame = null;
   let resizeFrame = null;
   let currentTheme = "paper";
+  let authReadyPromise = null;
 
   document.addEventListener("DOMContentLoaded", init);
 
@@ -150,11 +169,13 @@
     initTilt();
     initFusion();
     bindEvents();
+    bindAuthEvents();
     syncTopbarHeight();
     applyDetailsTabState({ instant: true });
     loadRecent();
     initializeAssistant();
     updateAssistantOpenState();
+    loadAuthSession();
     loadBootstrap();
   }
 
@@ -281,7 +302,6 @@
     if (el.appShell) el.appShell.inert = true;
     if (cover) cover.inert = false;
     document.body.classList.add("cover-active");
-    if (el.coverSkipLabel) el.coverSkipLabel.textContent = "跳过封面";
   }
 
   function enterWorkbench({ library = false } = {}) {
@@ -303,7 +323,6 @@
         cover.classList.remove("is-leaving");
       }
       document.body.classList.remove("cover-leaving");
-      if (el.coverSkipLabel) el.coverSkipLabel.textContent = "返回工作台";
       syncTopbarHeight();
       positionScenarioIndicator();
       positionDetailsIndicator();
@@ -324,7 +343,6 @@
     cover.scrollTop = 0;
     cover.classList.remove("is-leaving");
     cover.classList.add("is-returning");
-    if (el.coverSkipLabel) el.coverSkipLabel.textContent = "返回工作台";
     document.body.classList.add("cover-active");
     if (el.appShell) el.appShell.inert = true;
     updateThemeIndicators(false);
@@ -524,8 +542,9 @@
     on(el.menuBtn, "click", openNav);
     on(el.sidebarCloseBtn, "click", closeNav);
     on(el.sidebarScrim, "click", closeNav);
-    on(el.enterWorkbenchBtn, "click", () => enterWorkbench());
-    on(el.coverSkipBtn, "click", () => enterWorkbench());
+    on(el.enterWorkbenchBtn, "click", handleEnterWorkbench);
+    on(el.coverAccountBtn, "click", handleAccountEntry);
+    on(el.accountBtn, "click", handleAccountEntry);
     on(el.coverLibraryBtn, "click", () => enterWorkbench({ library: true }));
     on(el.homeCoverBtn, "click", openCover);
     document.querySelectorAll("[data-cover-link]").forEach((node) => {
@@ -662,7 +681,9 @@
     // Dialogs: backdrop click, close buttons, body scroll lock
     document.querySelectorAll("dialog.dialog").forEach((dialog) => {
       dialog.addEventListener("click", (event) => {
-        if (event.target === dialog) dialog.close();
+        if (event.target !== dialog) return;
+        if (dialog === el.authDialog && state.authBusy) return;
+        dialog.close();
       });
       dialog.addEventListener("close", () => {
         if (!document.querySelector("dialog.dialog[open]")) {
@@ -828,7 +849,6 @@
       ...categoryOrder.filter((name) => derivedCategories.includes(name)),
       ...derivedCategories.filter((name) => !categoryOrder.includes(name)),
     ];
-    if (el.coverEdition) el.coverEdition.textContent = `SCIG v0.7.0 · 合成演示数据 · ${state.scenarios.length} 组案例`;
     renderScenarioTabs();
   }
 
@@ -852,8 +872,7 @@
     if (el.engineChip) el.engineChip.title = detail;
     if (el.coverEngineStatus) {
       const count = state.scenarios.length;
-      const expression = state.llmEnabled ? "DeepSeek 可接入" : "本地规则表达";
-      el.coverEngineStatus.textContent = `分析引擎已就绪 · ${count} 组案例 · ${expression}`;
+      el.coverEngineStatus.textContent = `分析引擎已就绪 · ${count} 组合成案例`;
     }
     el.enginePulseDot?.classList.remove("is-warning", "is-offline");
     el.coverPulseDot?.classList.remove("is-warning", "is-offline");
@@ -904,6 +923,470 @@
 
   function hideConnectionBanner() {
     if (el.connectionBanner) el.connectionBanner.hidden = true;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Accounts: session, sign-in sheet and profile
+  // ---------------------------------------------------------------------------
+
+  function loadAuthSession() {
+    authReadyPromise = (async () => {
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 8000);
+      try {
+        const response = await fetch("/api/auth/session", {
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        let data = null;
+        try {
+          data = await response.json();
+        } catch (error) {
+          data = null;
+        }
+        if (!response.ok || !data) throw new Error("无法读取登录状态");
+        applyAuthState(data);
+      } catch (error) {
+        console.warn("Auth session failed:", error);
+        applyAuthState({
+          authenticated: false,
+          user: null,
+          persistent: null,
+          session_days: 30,
+        }, { unavailable: true });
+      } finally {
+        window.clearTimeout(timer);
+      }
+    })();
+    return authReadyPromise;
+  }
+
+  function ensureAuthReady() {
+    return authReadyPromise || Promise.resolve();
+  }
+
+  function applyAuthState(data, { unavailable = false } = {}) {
+    const previousUserId = state.auth.user?.id || null;
+    const user = data?.user && typeof data.user === "object" && data.user.id ? data.user : null;
+    const authenticated = Boolean(data?.authenticated && user);
+    state.auth.authenticated = authenticated;
+    state.auth.user = authenticated ? user : null;
+    state.auth.persistent = typeof data?.persistent === "boolean" ? data.persistent : null;
+    state.auth.sessionDays = Math.max(1, Number(data?.session_days) || 30);
+    state.auth.unavailable = Boolean(unavailable);
+    state.auth.ready = true;
+    applyAuthUI();
+    if ((state.auth.user?.id || null) !== previousUserId) {
+      loadRecent();
+      // Never write the signed-in user's current case into the guest bucket on
+      // logout; only the authenticated account gets the currently open case.
+      if (state.auth.authenticated) rememberCurrentScenario();
+      renderRecent();
+    }
+  }
+
+  function rememberCurrentScenario() {
+    if (!state.result || !state.scenarioId || state.customMode || !state.currentTitle) return;
+    const record = {
+      id: state.scenarioId,
+      scenarioId: state.scenarioId,
+      title: state.currentTitle,
+      meta: decisionInfo(state.result).badge,
+      timestamp: state.lastAnalyzedAt?.getTime() || Date.now(),
+    };
+    state.recent = [record, ...state.recent.filter((item) => item.id !== record.id)].slice(0, 6);
+    state.currentRecentId = state.currentRecentId || record.id;
+    persistRecent();
+  }
+
+  function applyAuthUI() {
+    const user = state.auth.authenticated ? state.auth.user : null;
+    const name = user?.display_name || "访客模式";
+    const initial = user ? avatarInitial(user.display_name) : "访";
+    if (el.accountAvatar) el.accountAvatar.textContent = initial;
+    if (el.accountName) el.accountName.textContent = name;
+    if (el.accountAction) el.accountAction.textContent = user ? "账户" : "登录";
+    if (el.accountBtn) {
+      el.accountBtn.setAttribute("aria-label", user ? `打开${name}的账户` : "登录或注册账户");
+      el.accountBtn.title = user ? `${name} · ${user.email || ""}` : "登录或注册账户";
+    }
+    if (el.coverAccountBtn) {
+      el.coverAccountBtn.textContent = user ? name : "登录 / 注册";
+      el.coverAccountBtn.classList.toggle("is-authenticated", Boolean(user));
+      el.coverAccountBtn.setAttribute("aria-label", user ? `打开${name}的账户` : "登录或注册账户");
+      el.coverAccountBtn.title = user ? "打开账户" : "登录或注册";
+    }
+    renderAccountDialog();
+    renderAuthDbNote();
+    updateRecentWindow();
+  }
+
+  function renderAuthDbNote() {
+    if (!el.authDbNote) return;
+    if (state.auth.unavailable) {
+      el.authDbNote.hidden = false;
+      el.authDbNote.classList.add("is-warning");
+      el.authDbNote.textContent = "账户服务暂时不可用，请稍后重试；仍可先以访客身份浏览工作台。";
+      return;
+    }
+    if (!state.auth.ready || state.auth.persistent === null) {
+      el.authDbNote.hidden = true;
+      el.authDbNote.textContent = "";
+      el.authDbNote.classList.remove("is-warning");
+      return;
+    }
+    el.authDbNote.hidden = false;
+    if (state.auth.persistent) {
+      el.authDbNote.classList.remove("is-warning");
+      el.authDbNote.textContent = `账户与登录状态保存在用户数据库，${state.auth.sessionDays} 天内保持登录。`;
+    } else {
+      el.authDbNote.classList.add("is-warning");
+      el.authDbNote.textContent = "临时模式：当前部署未连接用户数据库，账户不会持久保存，刷新或重启后可能失效。";
+    }
+  }
+
+  function avatarInitial(name) {
+    const first = Array.from(String(name || "").trim())[0];
+    return first ? first.toUpperCase() : "访";
+  }
+
+  function formatAccountDate(value) {
+    if (!value) return "—";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "—";
+    return new Intl.DateTimeFormat("zh-CN", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(date);
+  }
+
+  function renderAccountDialog() {
+    const user = state.auth.authenticated ? state.auth.user : null;
+    if (el.accountDialogAvatar) el.accountDialogAvatar.textContent = user ? avatarInitial(user.display_name) : "—";
+    if (el.accountDialogName) el.accountDialogName.textContent = user?.display_name || "—";
+    if (el.accountDialogEmail) el.accountDialogEmail.textContent = user?.email || "—";
+    if (el.accountCreatedAt) el.accountCreatedAt.textContent = user ? formatAccountDate(user.created_at) : "—";
+    if (el.accountLastLoginAt) {
+      el.accountLastLoginAt.textContent = user ? formatAccountDate(user.last_login_at) : "—";
+    }
+    if (el.accountStorageNote) {
+      if (!user) {
+        el.accountStorageNote.textContent = "登录后可将研究身份保存到用户数据库。";
+        el.accountStorageNote.classList.remove("is-warning");
+      } else if (state.auth.persistent) {
+        el.accountStorageNote.textContent = `账户保存在用户数据库，登录状态在此设备保持 ${state.auth.sessionDays} 天。`;
+        el.accountStorageNote.classList.remove("is-warning");
+      } else {
+        el.accountStorageNote.textContent = "临时模式：账户未写入用户数据库，刷新或重启后可能失效。";
+        el.accountStorageNote.classList.add("is-warning");
+      }
+    }
+  }
+
+  function setAuthError(message = "", field = null) {
+    document.querySelectorAll("#authDialog [aria-invalid='true']").forEach((input) => {
+      input.removeAttribute("aria-invalid");
+    });
+    if (field) {
+      field.setAttribute("aria-invalid", "true");
+      field.focus({ preventScroll: true });
+    }
+    if (!el.authError) return;
+    el.authError.textContent = message || "";
+    el.authError.hidden = !message;
+  }
+
+  function setAuthBusy(busy, mode = null) {
+    state.authBusy = busy;
+    if (el.loginSubmit) {
+      el.loginSubmit.disabled = busy;
+      const label = el.loginSubmit.querySelector("span");
+      if (label) label.textContent = busy && mode === "login" ? "正在登录…" : "登录并继续";
+    }
+    if (el.registerSubmit) {
+      el.registerSubmit.disabled = busy;
+      const label = el.registerSubmit.querySelector("span");
+      if (label) label.textContent = busy && mode === "register" ? "正在创建…" : "创建账户";
+    }
+    if (el.authTabs) el.authTabs.setAttribute("aria-busy", busy ? "true" : "false");
+  }
+
+  function setAuthMode(mode, { focus = false } = {}) {
+    if (mode !== "login" && mode !== "register") return;
+    state.auth.mode = mode;
+    const registering = mode === "register";
+    if (el.authTitle) el.authTitle.textContent = registering ? "创建账户" : "欢迎回来";
+    if (el.authLead) {
+      el.authLead.textContent = registering ? "填写基本信息，保存你的研究身份。" : "使用邮箱登录，继续你的研究。";
+    }
+    if (el.authTabs) {
+      el.authTabs.querySelectorAll("[data-auth-mode]").forEach((tab) => {
+        const active = tab.dataset.authMode === mode;
+        tab.classList.toggle("is-active", active);
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+        tab.tabIndex = active ? 0 : -1;
+      });
+    }
+    if (el.loginForm) el.loginForm.hidden = registering;
+    if (el.registerForm) el.registerForm.hidden = !registering;
+    setAuthError("");
+    if (registering && el.registerEmail && !el.registerEmail.value && el.loginEmail?.value) {
+      el.registerEmail.value = el.loginEmail.value;
+    }
+    if (!registering && el.loginEmail && !el.loginEmail.value && el.registerEmail?.value) {
+      el.loginEmail.value = el.registerEmail.value;
+    }
+    if (focus) {
+      (registering ? el.registerName : el.loginEmail)?.focus({ preventScroll: true });
+    }
+  }
+
+  function openAuth({ mode = "login", intent = "account" } = {}) {
+    if (!el.authDialog) return;
+    state.auth.intent = intent;
+    setAuthMode(mode);
+    renderAuthDbNote();
+    showDialog(el.authDialog);
+    window.setTimeout(() => {
+      (mode === "register" ? el.registerName : el.loginEmail)?.focus({ preventScroll: true });
+    }, 60);
+  }
+
+  function resetAuthDialog() {
+    setAuthError("");
+    setAuthBusy(false);
+    [
+      el.loginEmail,
+      el.loginPassword,
+      el.registerName,
+      el.registerEmail,
+      el.registerPassword,
+      el.registerConfirm,
+    ].forEach((input) => {
+      if (input) input.value = "";
+    });
+  }
+
+  async function handleAccountEntry() {
+    await ensureAuthReady();
+    if (state.auth.authenticated) openAccountDialog();
+    else openAuth({ mode: "login", intent: "account" });
+  }
+
+  async function authRequest(path, payload) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 20000);
+    try {
+      return await postJson(path, payload, { signal: controller.signal });
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  async function handleEnterWorkbench() {
+    await ensureAuthReady();
+    if (state.auth.authenticated) {
+      enterWorkbench();
+      return;
+    }
+    openAuth({ mode: "login", intent: "enter" });
+  }
+
+  function openAccountDialog() {
+    if (!state.auth.authenticated || !state.auth.user) {
+      openAuth({ mode: "login", intent: "account" });
+      return;
+    }
+    renderAccountDialog();
+    showDialog(el.accountDialog);
+  }
+
+  function handleAuthSuccess(data, { migrateGuestRecent = false } = {}) {
+    const shouldEnter = state.auth.intent === "enter";
+    const dialogWasOpen = Boolean(el.authDialog?.open);
+    const wasOnCover = document.body.classList.contains("cover-active");
+    const guestRecent = migrateGuestRecent
+      ? state.recent
+          .filter((item) => !item.custom && item.scenarioId && item.id && item.title)
+          .map((item) => ({
+            id: item.id,
+            scenarioId: item.scenarioId,
+            title: item.title,
+            meta: item.meta,
+            timestamp: item.timestamp,
+          }))
+      : [];
+    applyAuthState(data);
+    if (migrateGuestRecent && state.auth.authenticated && guestRecent.length) {
+      const existingIds = new Set(state.recent.map((item) => item.id));
+      const merged = [...guestRecent.filter((item) => !existingIds.has(item.id)), ...state.recent].slice(0, 6);
+      if (merged.length !== state.recent.length) {
+        state.recent = merged;
+        state.currentRecentId = state.currentRecentId || merged[0].id;
+        persistRecent();
+        renderRecent();
+      }
+    }
+    setAuthBusy(false);
+    if (el.authDialog?.open) el.authDialog.close();
+    if (state.auth.authenticated) {
+      const name = state.auth.user?.display_name;
+      const suffix = state.auth.persistent === false ? "（临时模式）" : "";
+      showToast(name ? `已登录，欢迎 ${name}${suffix}` : "已登录", "ok");
+    }
+    if (shouldEnter && dialogWasOpen && wasOnCover) enterWorkbench();
+  }
+
+  function isValidEmail(value) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
+  }
+
+  async function submitLogin() {
+    if (state.authBusy) return;
+    const email = String(el.loginEmail?.value || "").trim();
+    const password = String(el.loginPassword?.value || "");
+    if (!email) {
+      setAuthError("请输入邮箱地址。", el.loginEmail);
+      return;
+    }
+    if (!isValidEmail(email)) {
+      setAuthError("请输入有效的邮箱地址。", el.loginEmail);
+      return;
+    }
+    if (!password) {
+      setAuthError("请输入密码。", el.loginPassword);
+      return;
+    }
+    setAuthError("");
+    setAuthBusy(true, "login");
+    try {
+      const data = await authRequest("/api/auth/login", { email, password });
+      handleAuthSuccess(data);
+    } catch (error) {
+      setAuthBusy(false);
+      if (el.authDialog?.open) setAuthError(error.message || "登录失败，请稍后重试。");
+    }
+  }
+
+  async function submitRegister() {
+    if (state.authBusy) return;
+    const displayName = String(el.registerName?.value || "").trim().replace(/\s+/g, " ");
+    const email = String(el.registerEmail?.value || "").trim();
+    const password = String(el.registerPassword?.value || "");
+    const confirm = String(el.registerConfirm?.value || "");
+    if (!displayName) {
+      setAuthError("请填写姓名或称呼。", el.registerName);
+      return;
+    }
+    if (displayName.length > 40) {
+      setAuthError("姓名或称呼需为 1–40 个字符。", el.registerName);
+      return;
+    }
+    if (!isValidEmail(email)) {
+      setAuthError("请输入有效的邮箱地址。", el.registerEmail);
+      return;
+    }
+    if (password.length < 8) {
+      setAuthError("密码至少需要 8 位。", el.registerPassword);
+      return;
+    }
+    if (password.length > 128) {
+      setAuthError("密码不能超过 128 位。", el.registerPassword);
+      return;
+    }
+    if (!/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      setAuthError("密码需同时包含字母和数字。", el.registerPassword);
+      return;
+    }
+    if (password !== confirm) {
+      setAuthError("两次输入的密码不一致。", el.registerConfirm);
+      return;
+    }
+    setAuthError("");
+    setAuthBusy(true, "register");
+    try {
+      const data = await authRequest("/api/auth/register", {
+        display_name: displayName,
+        email,
+        password,
+      });
+      handleAuthSuccess(data, { migrateGuestRecent: true });
+    } catch (error) {
+      setAuthBusy(false);
+      if (el.authDialog?.open) setAuthError(error.message || "注册失败，请稍后重试。");
+    }
+  }
+
+  async function handleLogout() {
+    if (state.authBusy) return;
+    state.authBusy = true;
+    if (el.accountLogoutBtn) {
+      el.accountLogoutBtn.disabled = true;
+      el.accountLogoutBtn.textContent = "正在退出…";
+    }
+    try {
+      const data = await postJson("/api/auth/logout", {});
+      applyAuthState(data);
+      if (el.accountDialog?.open) el.accountDialog.close();
+      showToast("已退出登录", "ok");
+    } catch (error) {
+      showToast(error.message || "退出失败，请稍后重试。", "error");
+    } finally {
+      state.authBusy = false;
+      if (el.accountLogoutBtn) {
+        el.accountLogoutBtn.disabled = false;
+        el.accountLogoutBtn.textContent = "退出登录";
+      }
+    }
+  }
+
+  function continueAsGuest() {
+    if (state.authBusy) return;
+    if (el.authDialog?.open) el.authDialog.close();
+    if (document.body.classList.contains("cover-active")) enterWorkbench();
+  }
+
+  function bindAuthEvents() {
+    on(el.loginForm, "submit", (event) => {
+      event.preventDefault();
+      submitLogin();
+    });
+    on(el.registerForm, "submit", (event) => {
+      event.preventDefault();
+      submitRegister();
+    });
+    on(el.authTabs, "click", (event) => {
+      const tab = event.target.closest("[data-auth-mode]");
+      if (!tab || state.authBusy) return;
+      setAuthMode(tab.dataset.authMode, { focus: true });
+    });
+    on(el.authTabs, "keydown", (event) => {
+      if (!["ArrowLeft", "ArrowRight"].includes(event.key) || state.authBusy) return;
+      event.preventDefault();
+      const tabs = [...el.authTabs.querySelectorAll("[data-auth-mode]")];
+      const index = tabs.indexOf(event.target.closest("[data-auth-mode]"));
+      if (index < 0) return;
+      const next = tabs[(index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+      setAuthMode(next.dataset.authMode);
+      next.focus({ preventScroll: true });
+    });
+    on(el.authGuestBtn, "click", continueAsGuest);
+    on(el.authCloseBtn, "click", () => {
+      if (!state.authBusy) el.authDialog?.close();
+    });
+    on(el.authDialog, "cancel", (event) => {
+      if (state.authBusy) event.preventDefault();
+    });
+    on(el.authDialog, "close", resetAuthDialog);
+    on(el.accountLogoutBtn, "click", handleLogout);
+    document.querySelectorAll("#authDialog input").forEach((input) => {
+      input.addEventListener("input", () => {
+        if (input.getAttribute("aria-invalid") === "true") input.removeAttribute("aria-invalid");
+        if (el.authError && !el.authError.hidden) setAuthError("");
+      });
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -1311,24 +1794,11 @@
     const best = result.recommended_model || {};
     const openSet = result.open_set_decision || {};
     const experiment = result.experiment_design?.recommended || {};
-    const anomalies = result.anomalies || [];
-    const audit = result.audit || {};
-    const scenario = state.scenarios.find((item) => item.id === state.scenarioId);
 
     el.decisionBadge.className = `status-badge tone-${info.tone}`;
     el.decisionBadgeText.textContent = info.badge;
-    el.briefSceneLabel.textContent = state.customMode
-      ? "自定义数据 · 临时分析"
-      : scenario
-        ? `案例 ${String(scenario.index || 1).padStart(2, "0")} · ${scenario.focus || scenario.short_label}`
-        : "科研决策简报";
-    el.briefUpdatedAt.textContent = state.lastAnalyzedAt ? `${formatClock(state.lastAnalyzedAt.getTime())} 分析` : "";
     el.briefTitle.innerHTML = headlineMarkup(info.headline);
     el.briefLead.textContent = buildBriefLead(result, info);
-
-    const hash = audit.data_sha256 || "";
-    el.briefHash.textContent = hash ? `${hash.slice(0, 12)}…` : "—";
-    el.briefHash.title = hash;
 
     const confidence = clamp(Number(summary.confidence) || 0, 0, 1);
     if (el.briefConfidenceInline) el.briefConfidenceInline.textContent = `${Math.round(confidence * 100)}%`;
@@ -3209,9 +3679,14 @@
   // Recent analyses
   // ---------------------------------------------------------------------------
 
+  function recentStorageKey() {
+    const userId = state.auth?.user?.id;
+    return userId ? `${RECENT_KEY}.${userId}` : RECENT_KEY;
+  }
+
   function loadRecent() {
     try {
-      const raw = localStorage.getItem(RECENT_KEY);
+      const raw = localStorage.getItem(recentStorageKey());
       const parsed = raw ? JSON.parse(raw) : [];
       state.recent = Array.isArray(parsed)
         ? parsed.filter((item) => item && item.id && item.title).slice(0, 6)
@@ -3232,7 +3707,7 @@
           meta: item.meta,
           timestamp: item.timestamp,
         }));
-      localStorage.setItem(RECENT_KEY, JSON.stringify(safe));
+      localStorage.setItem(recentStorageKey(), JSON.stringify(safe));
     } catch (error) {
       // localStorage may be unavailable in private or embedded contexts.
     }
@@ -3283,7 +3758,7 @@
     state.recent = [];
     state.currentRecentId = null;
     try {
-      localStorage.removeItem(RECENT_KEY);
+      localStorage.removeItem(recentStorageKey());
     } catch (error) {
       // Ignore storage failures.
     }
@@ -3428,7 +3903,8 @@
         ...(options.signal ? { signal: options.signal } : {}),
       });
     } catch (error) {
-      throw new Error("无法连接分析服务，请确认本地引擎正在运行。");
+      if (error?.name === "AbortError") throw new Error("请求超时，请稍后重试。");
+      throw new Error("无法连接分析服务，请稍后重试。");
     }
     let data = null;
     try {

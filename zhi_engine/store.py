@@ -215,6 +215,8 @@ class ConversationStore:
         with self.lock:
             with self._connect() as conn:
                 with conn.cursor() as cur:
+                    # Serialize idempotent DDL across concurrent cold starts.
+                    cur.execute("SELECT pg_advisory_xact_lock(2026122901)")
                     for statement in statements:
                         cur.execute(statement)
 

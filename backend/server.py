@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import re
 import threading
@@ -17,12 +18,28 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from zhi_engine.analysis import analyze_dataset, build_report_markdown, demo_dataset
+from zhi_engine.auth import (
+    SESSION_COOKIE_NAME,
+    AuthError,
+    AuthService,
+    extract_session_token,
+    is_json_content_type,
+)
 from zhi_engine.chat import compose_answer, infer_intent
 from zhi_engine.deepseek_client import DeepSeekAPIError, DeepSeekSettings, generate_deepseek_answer, load_deepseek_settings
 from zhi_engine.interpretation import interpret_result
 from zhi_engine.reporting import build_report_docx
+from zhi_engine.runtime_config import (
+    cookie_secure,
+    env_bool,
+    present_database_env_names,
+    resolve_database_url,
+    session_days,
+    trust_proxy,
+)
 from zhi_engine.scenarios import demo_scenarios, get_scenario, scenario_catalog
 from zhi_engine.store import ConversationStore, EphemeralConversationStore
+from zhi_engine.user_store import EphemeralUserStore, PostgresUserStore
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,16 +50,20 @@ DATA = ROOT / "data"
 if os.environ.get("VERCEL"):
     os.environ.setdefault("ZHIGOU_ENV", "production")
 
-app = FastAPI(title="Zhigou Engine", version="0.7.0")
+app = FastAPI(title="Zhigou Engine", version="0.8.0")
 app.mount("/assets", StaticFiles(directory=ASSETS), name="assets")
+logger = logging.getLogger("scig.auth")
 
 
 @dataclass
 class Runtime:
     store: ConversationStore | EphemeralConversationStore
+    user_store: PostgresUserStore | EphemeralUserStore
+    auth: AuthService
     deepseek: DeepSeekSettings
     deployment_mode: str = "production"
     database_mode: str = "external"
+    database_source: str = "none"
     configuration_warning: str | None = None
 
 
@@ -55,13 +76,6 @@ def _clean_optional(value: object | None) -> str | None:
         return None
     text = str(value).strip()
     return text or None
-
-
-def _env_bool(name: str, default: bool) -> bool:
-    value = os.environ.get(name)
-    if value is None:
-        return default
-    return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
 def _deployment_mode() -> str:
@@ -77,15 +91,15 @@ def _get_runtime() -> Runtime:
             deployment_mode = _deployment_mode()
             production = deployment_mode in {"prod", "production"}
             deepseek = load_deepseek_settings()
-            require_deepseek = _env_bool("ZHIGOU_REQUIRE_DEEPSEEK", production)
+            require_deepseek = env_bool("ZHIGOU_REQUIRE_DEEPSEEK", production)
             if require_deepseek and not deepseek.enabled:
                 raise HTTPException(
                     status_code=500,
                     detail={"error": "服务未完成生产配置", "detail": "请配置 DEEPSEEK_API_KEY。"},
                 )
 
-            database_url = _clean_optional(os.environ.get("ZHIGOU_DATABASE_URL"))
-            require_external_db = _env_bool("ZHIGOU_REQUIRE_EXTERNAL_DB", False)
+            database_url, database_source = resolve_database_url()
+            require_external_db = env_bool("ZHIGOU_REQUIRE_EXTERNAL_DB", False)
             if not database_url and require_external_db:
                 raise HTTPException(
                     status_code=500,
@@ -94,46 +108,87 @@ def _get_runtime() -> Runtime:
 
             if database_url:
                 try:
+                    user_store: PostgresUserStore | EphemeralUserStore = PostgresUserStore(database_url)
+                    auth = AuthService(
+                        user_store,
+                        database_mode="external",
+                        deployment_mode=deployment_mode,
+                        persistent=True,
+                        cookie_secure=cookie_secure(deployment_mode),
+                        session_days=session_days(),
+                    )
                     store: ConversationStore | EphemeralConversationStore = ConversationStore(
                         database_url,
                         legacy_json_path=DATA / "conversations.json",
                     )
                     database_mode = "external"
+                    active_source = database_source or "external"
                     configuration_warning = None
                 except Exception as exc:
                     if require_external_db:
+                        logger.exception("database initialization failed while strict persistence is required")
                         raise HTTPException(
                             status_code=500,
-                            detail={"error": "数据库连接失败", "detail": str(exc)},
+                            detail={"error": "数据库连接失败", "detail": "请检查数据库配置与连接状态。"},
                         ) from exc
                     store = EphemeralConversationStore()
+                    user_store = EphemeralUserStore()
+                    auth = AuthService(
+                        user_store,
+                        database_mode="ephemeral",
+                        deployment_mode=deployment_mode,
+                        persistent=False,
+                        cookie_secure=cookie_secure(deployment_mode),
+                        session_days=session_days(),
+                    )
                     database_mode = "ephemeral"
-                    configuration_warning = "数据库暂不可用，已切换为临时会话模式；分析与智能对话可用，但历史不会持久保存。"
+                    active_source = "none"
+                    configuration_warning = "数据库暂不可用，已切换为临时会话与临时账户模式；分析与智能对话可用，但历史与账户不会持久保存。"
             else:
                 store = EphemeralConversationStore()
+                user_store = EphemeralUserStore()
+                auth = AuthService(
+                    user_store,
+                    database_mode="ephemeral",
+                    deployment_mode=deployment_mode,
+                    persistent=False,
+                    cookie_secure=cookie_secure(deployment_mode),
+                    session_days=session_days(),
+                )
                 database_mode = "ephemeral"
-                configuration_warning = "未配置外部数据库，当前使用临时会话模式；分析与智能对话可用，但历史不会持久保存。"
+                active_source = "none"
+                configuration_warning = "未配置外部数据库，当前使用临时会话与临时账户模式；分析与智能对话可用，但历史与账户不会持久保存。"
 
             _runtime = Runtime(
                 store=store,
+                user_store=user_store,
+                auth=auth,
                 deepseek=deepseek,
                 deployment_mode=deployment_mode,
                 database_mode=database_mode,
+                database_source=active_source,
                 configuration_warning=configuration_warning,
             )
     return _runtime
 
 
 @app.exception_handler(HTTPException)
-async def _http_exception_handler(_: Request, exc: HTTPException) -> JSONResponse:
+async def _http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+    headers = None
+    if request.url.path.startswith("/api/auth/"):
+        headers = {"Cache-Control": "no-store", "Vary": "Cookie"}
     if isinstance(exc.detail, dict):
-        return JSONResponse(exc.detail, status_code=exc.status_code)
-    return JSONResponse({"error": str(exc.detail)}, status_code=exc.status_code)
+        return JSONResponse(exc.detail, status_code=exc.status_code, headers=headers)
+    return JSONResponse({"error": str(exc.detail)}, status_code=exc.status_code, headers=headers)
 
 
 @app.exception_handler(Exception)
-async def _exception_handler(_: Request, exc: Exception) -> JSONResponse:
-    return JSONResponse({"error": "server error", "detail": str(exc)}, status_code=500)
+async def _exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    logger.exception("unhandled request error")
+    headers = None
+    if request.url.path.startswith("/api/auth/"):
+        headers = {"Cache-Control": "no-store", "Vary": "Cookie"}
+    return JSONResponse({"error": "server error"}, status_code=500, headers=headers)
 
 
 async def _read_payload(request: Request) -> dict[str, Any]:
@@ -147,6 +202,66 @@ async def _read_payload(request: Request) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail={"error": "request body must be a JSON object"})
     return payload
+
+
+def _client_ip(request: Request) -> str:
+    headers = getattr(request, "headers", {}) or {}
+    if trust_proxy():
+        forwarded = str(headers.get("x-forwarded-for", "") or "").split(",")[0].strip()
+        if forwarded:
+            return forwarded[:64]
+    client = getattr(request, "client", None)
+    host = getattr(client, "host", "") if client else ""
+    return str(host or "")[:64]
+
+
+def _request_auth_context(request: Request) -> tuple[str, str]:
+    headers = getattr(request, "headers", {}) or {}
+    return _client_ip(request), str(headers.get("user-agent", "") or "")[:240]
+
+
+def _request_session_token(request: Request) -> str | None:
+    cookies = getattr(request, "cookies", None) or {}
+    try:
+        token = cookies.get(SESSION_COOKIE_NAME)
+    except AttributeError:
+        token = None
+    if token:
+        return str(token)
+    headers = getattr(request, "headers", {}) or {}
+    return extract_session_token(headers.get("cookie"))
+
+
+def _auth_response(
+    state: dict[str, Any],
+    *,
+    status_code: int = 200,
+    set_cookie: str | None = None,
+) -> JSONResponse:
+    response = JSONResponse(state, status_code=status_code)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Vary"] = "Cookie"
+    if set_cookie:
+        response.headers.append("set-cookie", set_cookie)
+    return response
+
+
+def _auth_json_error(request: Request) -> JSONResponse | None:
+    """Reject simple cross-site form/fetch bodies before they reach auth logic."""
+
+    if is_json_content_type(request.headers.get("content-type")):
+        return None
+    return _auth_response(
+        {"error": "认证请求需使用 application/json。", "code": "unsupported_media_type"},
+        status_code=415,
+    )
+
+
+def _auth_unavailable_response() -> JSONResponse:
+    return _auth_response(
+        {"error": "账户服务暂时不可用，请稍后重试。", "code": "auth_unavailable"},
+        status_code=503,
+    )
 
 
 def _request_history(payload: dict[str, Any]) -> list[dict[str, str]]:
@@ -276,8 +391,9 @@ async def bootstrap():
     try:
         return _bootstrap_payload(_get_runtime())
     except Exception as exc:
+        logger.exception("bootstrap runtime initialization failed")
         payload = _bootstrap_payload()
-        payload["configuration_warning"] = f"服务配置不完整，当前仅返回离线演示能力：{exc}"
+        payload["configuration_warning"] = "服务配置不完整，当前仅返回离线演示能力；请联系管理员检查服务配置。"
         return payload
 
 
@@ -286,11 +402,12 @@ async def health() -> JSONResponse:
     try:
         runtime = _get_runtime()
     except Exception as exc:
+        logger.exception("health check runtime initialization failed")
         return JSONResponse(
             {
                 "status": "degraded",
                 "service": "zhigou-engine",
-                "detail": str(exc),
+                "detail": "服务配置不完整，请检查服务端配置。",
             },
             status_code=503,
         )
@@ -300,11 +417,113 @@ async def health() -> JSONResponse:
             "service": "zhigou-engine",
             "deployment_mode": runtime.deployment_mode,
             "database_mode": runtime.database_mode,
+            "database_source": runtime.database_source,
+            "database_env": present_database_env_names(),
             "persistence_enabled": runtime.database_mode == "external",
+            "auth_persistence": runtime.auth.persistent,
             "deepseek_configured": runtime.deepseek.enabled,
             "deepseek_model": runtime.deepseek.model,
             "configuration_warning": runtime.configuration_warning,
         }
+    )
+
+
+@app.get("/api/auth/session")
+async def auth_session(request: Request) -> JSONResponse:
+    try:
+        runtime = _get_runtime()
+        state = await asyncio.to_thread(runtime.auth.session_state, _request_session_token(request))
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("auth session lookup failed")
+        return _auth_unavailable_response()
+    return _auth_response(state)
+
+
+@app.post("/api/auth/register")
+async def auth_register(request: Request) -> JSONResponse:
+    invalid_content_type = _auth_json_error(request)
+    if invalid_content_type is not None:
+        return invalid_content_type
+    payload = await _read_payload(request)
+    ip, user_agent = _request_auth_context(request)
+    try:
+        runtime = _get_runtime()
+        outcome = await asyncio.to_thread(
+            runtime.auth.register,
+            display_name=payload.get("display_name", payload.get("name")),
+            email=payload.get("email"),
+            password=payload.get("password"),
+            ip=ip,
+            user_agent=user_agent,
+        )
+    except AuthError as exc:
+        return _auth_response(exc.as_dict(), status_code=exc.status)
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("auth registration failed")
+        return _auth_unavailable_response()
+    return _auth_response(
+        outcome.state,
+        status_code=201,
+        set_cookie=runtime.auth.session_cookie(outcome.token or ""),
+    )
+
+
+@app.post("/api/auth/login")
+async def auth_login(request: Request) -> JSONResponse:
+    invalid_content_type = _auth_json_error(request)
+    if invalid_content_type is not None:
+        return invalid_content_type
+    payload = await _read_payload(request)
+    ip, user_agent = _request_auth_context(request)
+    try:
+        runtime = _get_runtime()
+        outcome = await asyncio.to_thread(
+            runtime.auth.login,
+            email=payload.get("email"),
+            password=payload.get("password"),
+            ip=ip,
+            user_agent=user_agent,
+        )
+    except AuthError as exc:
+        return _auth_response(exc.as_dict(), status_code=exc.status)
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("auth login failed")
+        return _auth_unavailable_response()
+    return _auth_response(
+        outcome.state,
+        status_code=200,
+        set_cookie=runtime.auth.session_cookie(outcome.token or ""),
+    )
+
+
+@app.post("/api/auth/logout")
+async def auth_logout(request: Request) -> JSONResponse:
+    invalid_content_type = _auth_json_error(request)
+    if invalid_content_type is not None:
+        return invalid_content_type
+    ip, user_agent = _request_auth_context(request)
+    try:
+        runtime = _get_runtime()
+        outcome = await asyncio.to_thread(
+            runtime.auth.logout,
+            _request_session_token(request),
+            ip=ip,
+            user_agent=user_agent,
+        )
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("auth logout failed")
+        return _auth_unavailable_response()
+    return _auth_response(
+        outcome.state,
+        set_cookie=runtime.auth.clear_session_cookie(),
     )
 
 

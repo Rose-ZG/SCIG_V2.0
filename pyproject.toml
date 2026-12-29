@@ -1,6 +1,6 @@
 [project]
 name = "scig"
-version = "0.7.0"
+version = "0.8.0"
 description = "Scientific decision engine for evidence-aware model selection and next-experiment planning"
 readme = "README.md"
 requires-python = ">=3.10"

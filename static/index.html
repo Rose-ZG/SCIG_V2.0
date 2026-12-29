@@ -20,8 +20,8 @@
       } catch (error) {}
     })();
   </script>
-  <link rel="stylesheet" href="/styles.css?v=20261229c" />
-  <link rel="stylesheet" href="/theme.css?v=20261229c" />
+  <link rel="stylesheet" href="/styles.css?v=20261229f" />
+  <link rel="stylesheet" href="/theme.css?v=20261229f" />
 </head>
 <body class="cover-active">
   <a class="skip-link" href="#mainContent">跳到主要内容</a>
@@ -63,26 +63,15 @@
     <i class="crop-mark crop-br" aria-hidden="true"></i>
 
     <header class="cover-top">
-      <div class="cover-meta">
-        <span class="cover-issue">SCIG · 科研决策工作台</span>
-        <span class="cover-meta-rule" aria-hidden="true"></span>
-        <span>封面 / VOL. 0.7 — 2026</span>
-      </div>
-      <button class="cover-skip" id="coverSkipBtn" type="button"><span id="coverSkipLabel">跳过封面</span></button>
+      <button class="cover-account-btn" id="coverAccountBtn" type="button" aria-label="登录或注册账户">登录 / 注册</button>
     </header>
 
     <div class="cover-body">
       <div class="cover-intro">
-        <p class="cover-kicker"><span class="cover-kicker-rule" aria-hidden="true"></span>证据先于结论 · EVIDENCE BEFORE CONCLUSION</p>
         <h1 class="cover-title" id="coverTitle">知构引擎</h1>
-        <div class="cover-subline">
-          <span class="cover-latin">ZHIGOU ENGINE</span>
-          <span class="cover-subrule" aria-hidden="true"></span>
-          <span>面向小样本科研数据的证据决策工作台</span>
-        </div>
       </div>
       <div class="cover-detail">
-        <p class="cover-lead">知构引擎先检查物理约束、统计证据与模型稳定性，再决定是否作答、如何解释异常，以及下一步该做哪个实验。数值、拒答与实验选点由本地分析引擎给出；大模型只负责把证据讲清楚。</p>
+        <p class="cover-lead"><span>先检查物理约束、统计证据与模型稳定性，再决定是否作答、如何解释异常，以及下一步该做哪个实验。</span><span>判断由本地分析引擎给出，大模型只负责把证据讲清楚。</span></p>
         <div class="cover-actions">
           <button class="btn cover-enter" id="enterWorkbenchBtn" type="button">
             <span>进入工作台</span>
@@ -90,13 +79,6 @@
           </button>
           <button class="cover-link" id="coverLibraryBtn" type="button">浏览 33 组实验数据</button>
         </div>
-        <ul class="cover-capabilities" aria-label="核心能力">
-          <li>机制拟合与物理可行性检查</li>
-          <li>开放集拒答与异常后验归因</li>
-          <li>安全、预算约束下的下一实验设计</li>
-          <li>可复现报告、实验导出与审计指纹</li>
-        </ul>
-        <p class="cover-footnote">本地分析引擎主导判断 · 当前为合成演示数据 · 不构成真实实验结论</p>
       </div>
 
       <div class="cover-stage">
@@ -131,21 +113,17 @@
           </div>
           <div class="badge-shadow" aria-hidden="true"></div>
         </div>
-        <p class="badge-hint"><span>按住拖动 · 旋转徽章</span><span>双击复位</span></p>
-        <p class="cover-figure">FIG. 01 — 黄铜六边徽章 / 立体压纹 · 可交互</p>
       </div>
     </div>
 
     <footer class="cover-foot">
       <div class="cover-theme">
-        <span class="micro-label">主题</span>
         <div class="theme-switch" data-theme-switch aria-label="界面主题"></div>
       </div>
       <div class="cover-engine">
         <i class="pulse-dot" id="coverPulseDot"></i>
         <span id="coverEngineStatus">正在连接分析引擎…</span>
       </div>
-      <div class="cover-edition" id="coverEdition">SCIG v0.7.0 · 合成演示数据 · 33 组案例</div>
     </footer>
   </section>
 
@@ -158,7 +136,6 @@
           </span>
           <span class="brand-copy">
             <strong>知构引擎</strong>
-            <small>SCIG · 科研决策工作台</small>
           </span>
         </button>
         <button class="icon-btn sidebar-close" id="sidebarCloseBtn" type="button" aria-label="关闭导航">
@@ -166,10 +143,13 @@
         </button>
       </div>
 
-      <div class="workspace-card">
-        <strong>催化与材料研究组</strong>
-        <span class="workspace-meta"><i class="status-dot"></i>商业演示空间</span>
-      </div>
+      <button class="account-card" id="accountBtn" type="button" aria-label="登录或注册账户">
+        <span class="account-avatar" id="accountAvatar" aria-hidden="true">访</span>
+        <span class="account-copy">
+          <strong id="accountName">访客模式</strong>
+        </span>
+        <span class="account-action" id="accountAction">登录</span>
+      </button>
 
       <nav class="side-nav" aria-label="页面章节">
         <a class="side-link is-active" href="#brief" data-section-link="brief">
@@ -225,8 +205,6 @@
             <span>目录</span>
           </button>
           <div class="crumb" aria-label="当前项目">
-            <span>研究案例</span>
-            <span class="crumb-sep">/</span>
             <strong id="projectName">科研决策工作台</strong>
           </div>
         </div>
@@ -271,8 +249,6 @@
                 <i class="badge-dot"></i>
                 <span id="decisionBadgeText">正在读取证据链</span>
               </span>
-              <span class="brief-meta-item" id="briefSceneLabel">科研决策简报</span>
-              <span class="brief-meta-item" id="briefUpdatedAt">分析准备中</span>
             </div>
             <h1 class="brief-title" id="briefTitle">正在整理这次分析…</h1>
             <p class="brief-lead" id="briefLead">模型正在把约束、统计证据、稳定性和开放集判断收拢成一个可解释的结论。</p>
@@ -298,7 +274,6 @@
               <button class="btn btn-outline" id="briefReportBtn" type="button">
                 <span>预览报告</span>
               </button>
-              <span class="brief-identity">数据指纹 <code id="briefHash">—</code></span>
             </div>
           </div>
 
@@ -319,7 +294,6 @@
         <section class="chain-section" id="evidence" aria-labelledby="evidenceTitle">
           <header class="section-heading">
             <h2 class="section-title" id="evidenceTitle">论证路径</h2>
-            <p class="section-desc">从物理可行性到下一步行动，每一步都保留判断状态；点击任一节点查看检查口径。</p>
           </header>
           <div class="evidence-chain" id="evidenceChain" role="group" aria-label="五步论证路径"></div>
         </section>
@@ -329,7 +303,6 @@
             <header class="panel-head">
               <div>
                 <h2 class="panel-title" id="chartTitle">拟合与不确定性</h2>
-                <p class="panel-subtitle">观测、候选机制与下一次实验的位置</p>
               </div>
               <div class="panel-tools">
                 <span class="model-chip" id="chartModelChip">等待分析</span>
@@ -392,7 +365,6 @@
           <header class="details-head">
             <div>
               <h2 class="section-title" id="detailsTitle">证据与记录</h2>
-              <p class="section-desc">需要追查时再看细节；决策时，只保留与判断直接相关的信息。</p>
             </div>
             <div class="tabs details-tabs" id="detailsTabs" role="tablist" aria-label="证据视图">
               <button class="details-tab is-active" type="button" role="tab" aria-selected="true" data-details-tab="models">候选机制 <span class="tab-count" id="modelsTabCount">—</span></button>
@@ -407,7 +379,6 @@
                 <header class="block-head">
                   <div>
                     <h3 class="block-title" id="rankingTitle">全部候选机制</h3>
-                    <p class="block-subtitle">综合科学约束、统计证据与稳定性，而不是只看拟合误差。</p>
                   </div>
                   <div class="panel-tools">
                     <span class="panel-meta" id="rankingCount">—</span>
@@ -441,7 +412,6 @@
                   <header class="block-head">
                     <div>
                       <h3 class="block-title" id="openSetTitle">开放集判断</h3>
-                      <p class="block-subtitle">候选机制库之外，数据还有多少没有被解释？</p>
                     </div>
                     <button class="text-btn help-btn" id="openSetHelpBtn" type="button" aria-label="解释 H_other 与拒答门槛" title="解释 H_other">说明</button>
                   </header>
@@ -469,7 +439,6 @@
                   <header class="block-head">
                     <div>
                       <h3 class="block-title" id="anomalyTitle">异常复核</h3>
-                      <p class="block-subtitle">异常点只被标记与解释，不会被静默删除。</p>
                     </div>
                     <span class="soft-tag" id="anomalyBadge">等待分析</span>
                   </header>
@@ -518,8 +487,7 @@
         </section>
 
         <footer class="page-footer">
-          <span>知构引擎 SCIG · 证据感知科研决策原型</span>
-          <span>让模型给出答案之前，先让证据经得起追问。</span>
+          <span>SCIG v0.8.0 · 合成演示数据，不构成真实实验结论</span>
         </footer>
       </div>
     </main>
@@ -729,7 +697,115 @@
     </div>
   </dialog>
 
+  <dialog class="dialog auth-dialog" id="authDialog" aria-labelledby="authTitle">
+    <div class="auth-shell">
+      <aside class="auth-story" aria-label="知构引擎">
+        <div class="auth-story-brand">
+          <img src="/assets/logo-mark.webp" width="44" height="44" alt="" />
+          <span>知构引擎</span>
+        </div>
+        <div class="auth-story-copy">
+          <span class="auth-story-rule" aria-hidden="true"></span>
+          <h2>把判断，<br />留在证据里。</h2>
+          <p>保存研究身份，下次继续同一套证据链。</p>
+        </div>
+      </aside>
+      <section class="auth-panel">
+        <header class="auth-panel-head">
+          <button class="auth-close" id="authCloseBtn" type="button" aria-label="关闭登录和注册">关闭</button>
+        </header>
+        <div class="auth-panel-inner">
+          <div class="auth-tabs" id="authTabs" role="tablist" aria-label="账户操作">
+            <button class="auth-tab is-active" type="button" role="tab" id="authLoginTab" aria-selected="true" aria-controls="loginForm" data-auth-mode="login">登录</button>
+            <button class="auth-tab" type="button" role="tab" id="authRegisterTab" aria-selected="false" aria-controls="registerForm" data-auth-mode="register">注册</button>
+          </div>
+          <h2 class="auth-title" id="authTitle">欢迎回来</h2>
+          <p class="auth-lead" id="authLead">使用邮箱登录，继续你的研究。</p>
+          <p class="auth-error" id="authError" role="alert" hidden></p>
+          <form class="auth-form" id="loginForm" role="tabpanel" aria-labelledby="authLoginTab" method="post" novalidate>
+            <label class="auth-field">
+              <span>邮箱</span>
+              <input id="loginEmail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="name@lab.edu.cn" maxlength="254" aria-describedby="authError" required />
+            </label>
+            <label class="auth-field">
+              <span>密码</span>
+              <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="输入密码" maxlength="128" aria-describedby="authError" required />
+            </label>
+            <button class="btn btn-primary auth-submit" id="loginSubmit" type="submit">
+              <span>登录并继续</span>
+              <span class="btn-arrow" aria-hidden="true">→</span>
+            </button>
+          </form>
+          <form class="auth-form" id="registerForm" role="tabpanel" aria-labelledby="authRegisterTab" method="post" novalidate hidden>
+            <label class="auth-field">
+              <span>姓名 / 称呼</span>
+              <input id="registerName" name="display_name" type="text" autocomplete="name" placeholder="如何称呼你" maxlength="40" aria-describedby="authError" required />
+            </label>
+            <label class="auth-field">
+              <span>邮箱</span>
+              <input id="registerEmail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="name@lab.edu.cn" maxlength="254" aria-describedby="authError" required />
+            </label>
+            <label class="auth-field">
+              <span>密码</span>
+              <input id="registerPassword" name="password" type="password" autocomplete="new-password" placeholder="至少 8 位，包含字母和数字" maxlength="128" aria-describedby="authError" required />
+            </label>
+            <label class="auth-field">
+              <span>确认密码</span>
+              <input id="registerConfirm" name="password_confirm" type="password" autocomplete="new-password" placeholder="再次输入密码" maxlength="128" aria-describedby="authError" required />
+            </label>
+            <button class="btn btn-primary auth-submit" id="registerSubmit" type="submit">
+              <span>创建账户</span>
+              <span class="btn-arrow" aria-hidden="true">→</span>
+            </button>
+          </form>
+          <p class="auth-db-note" id="authDbNote"></p>
+          <button class="auth-guest" id="authGuestBtn" type="button">暂不登录，先浏览工作台 <span aria-hidden="true">→</span></button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog class="dialog modal-sm" id="accountDialog" aria-labelledby="accountDialogTitle">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <div>
+          <p class="eyebrow">账户</p>
+          <h2 id="accountDialogTitle">我的账户</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="关闭账户">
+          <span aria-hidden="true">×</span>
+        </button>
+      </header>
+      <div class="dialog-body account-body">
+        <div class="account-profile">
+          <span class="account-avatar is-large" id="accountDialogAvatar" aria-hidden="true">—</span>
+          <div class="account-identity">
+            <strong id="accountDialogName">—</strong>
+            <span id="accountDialogEmail">—</span>
+          </div>
+        </div>
+        <dl class="account-facts">
+          <div>
+            <dt>加入时间</dt>
+            <dd id="accountCreatedAt">—</dd>
+          </div>
+          <div>
+            <dt>最近登录</dt>
+            <dd id="accountLastLoginAt">—</dd>
+          </div>
+        </dl>
+      </div>
+      <footer class="dialog-foot">
+        <span class="dialog-foot-note" id="accountStorageNote">账户保存在用户数据库。</span>
+        <div class="dialog-actions">
+          <button class="btn btn-outline" id="accountLogoutBtn" type="button">退出登录</button>
+          <button class="btn btn-quiet" type="button" data-close-dialog>关闭</button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
-  <script src="/app.js?v=20261229c"></script>
+  <script src="/app.js?v=20261229f"></script>
 </body>
 </html>
