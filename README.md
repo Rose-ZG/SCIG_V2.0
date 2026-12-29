@@ -5,7 +5,7 @@
   <p><strong>面向小样本科研数据的证据感知科学判断与下一实验决策引擎</strong></p>
 
 <p>
-  <img alt="Version" src="https://img.shields.io/badge/version-0.6.0-1f6feb" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.6.1-1f6feb" />
   <img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" />
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white" />
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-Optional_Persistence-4169E1?logo=postgresql&logoColor=white" />
@@ -43,7 +43,7 @@
 
 | 项目 | 当前状态 |
 | --- | --- |
-| 当前版本 | `0.6.0` |
+| 当前版本 | `0.6.1` |
 | 成熟度 | 可运行、可测试、可进行商业演示的科研决策原型 |
 | 演示界面 | 封面页（可拖动 3D 徽章）+ 证据决策工作台：四套科研主题、论证路径、拟合与实验、渐进披露的证据与记录、13 组化学/材料/热电数据（3 核心 + 10 案例库）、响应式布局 |
 | 默认工作模式 | 本地规则代理 + 物理约束优化 |
@@ -85,6 +85,8 @@
 | **标本** | 植物与矿物标本纸 | 标本纸 + 苔绿 / 赭石 | 博物馆天光、苔绿与陶土色极光 |
 
 主题可在封面底部与侧栏底部切换，选择会写入浏览器本地存储 `zhigou.theme.v1`，刷新后保持；主题只改变视觉 token，不改变任何分析结果或数据请求。直接进入工作台可在 URL 后加 `?skipCover=1`，便于截图与自动化测试。
+
+侧栏底部只保留必要的信息：**最近分析**收敛为固定高度的单行滑动窗口（最多展示 3 条、保留最近 6 条，超出后在窗口内滚动，并在可滚动方向显示渐隐提示）；每条只显示案例名称与状态点，状态与时间收进悬停提示。主题切换、引擎状态与“返回封面”合并为两行，删去“外观主题 / 演示原型 / SCIG 版本号”等重复标签与说明文字；版本号保留在封面页脚。
 
 ### 去 AI 感：设计依据与取舍
 

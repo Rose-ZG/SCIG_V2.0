@@ -33,7 +33,7 @@ DATA = ROOT / "data"
 if os.environ.get("VERCEL"):
     os.environ.setdefault("ZHIGOU_ENV", "production")
 
-app = FastAPI(title="Zhigou Engine", version="0.6.0")
+app = FastAPI(title="Zhigou Engine", version="0.6.1")
 app.mount("/assets", StaticFiles(directory=ASSETS), name="assets")
 
 

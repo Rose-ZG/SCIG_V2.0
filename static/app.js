@@ -105,7 +105,7 @@
     "appShell", "coverScreen", "coverSkipBtn", "coverSkipLabel", "enterWorkbenchBtn", "coverLibraryBtn",
     "coverEngineStatus", "coverPulseDot", "coverEdition", "badgeField", "engineBadge", "homeCoverBtn", "themeColorMeta",
     "sidebar", "sidebarCloseBtn", "sidebarScrim", "menuBtn", "mainContent", "topbar", "content", "projectName",
-    "engineStatusTitle", "engineStatusDetail", "enginePulseDot",
+    "engineStatusTitle", "engineStatusDetail", "enginePulseDot", "engineChip",
     "scenarioTabs", "openLibraryBtn", "libraryCount", "libraryDialog", "libraryGrid", "libraryFooterCount",
     "connectionBanner", "connectionBannerText", "retryConnectionBtn",
     "brief", "decisionBadge", "decisionBadgeText", "briefSceneLabel", "briefUpdatedAt",
@@ -121,7 +121,7 @@
     "openSetPanel", "hotherValue", "hotherMeter", "openSetVerdict", "openSetSummary",
     "posteriorTotal", "posteriorStack", "posteriorLegend", "openSetTriggers", "openSetHelpBtn",
     "details", "detailsTabs", "detailsIndicator", "modelsTabCount", "riskTabCount", "detailsBody",
-    "recentList", "clearRecentBtn", "guideBtn",
+    "recentList", "recentWindow", "clearRecentBtn", "guideBtn",
     "dataDialog", "dataDrop", "pickFileBtn", "fileInput", "fileHint", "datasetInput",
     "tempUnitInput", "convUnitInput", "importError", "refillDemoBtn", "runImportBtn",
     "reportDialog", "reportPreview", "reportMetaTitle", "downloadMarkdownBtn", "downloadDocxBtn",
@@ -710,6 +710,7 @@
     });
 
     // Recent
+    on(el.recentList, "scroll", updateRecentWindow, { passive: true });
     on(el.recentList, "click", (event) => {
       const button = event.target.closest("[data-recent-id]");
       if (!button || state.loading) return;
@@ -739,6 +740,7 @@
         positionScenarioIndicator();
         positionDetailsIndicator();
         updateThemeIndicators(false);
+        updateRecentWindow();
       });
     });
   }
@@ -803,13 +805,15 @@
       focus: scenario.focus || "演示分析",
     }));
     if (el.coverLibraryBtn) el.coverLibraryBtn.textContent = `浏览 ${state.scenarios.length} 组实验数据`;
-    if (el.coverEdition) el.coverEdition.textContent = `SCIG v0.6.0 · 合成演示数据 · ${state.scenarios.length} 组案例`;
+    if (el.coverEdition) el.coverEdition.textContent = `SCIG v0.6.1 · 合成演示数据 · ${state.scenarios.length} 组案例`;
     renderScenarioTabs();
   }
 
   function setEngineConnecting() {
+    const detail = "读取本地分析环境…";
     if (el.engineStatusTitle) el.engineStatusTitle.textContent = "正在连接引擎";
-    if (el.engineStatusDetail) el.engineStatusDetail.textContent = "读取本地分析环境…";
+    if (el.engineStatusDetail) el.engineStatusDetail.textContent = detail;
+    if (el.engineChip) el.engineChip.title = detail;
     if (el.coverEngineStatus) el.coverEngineStatus.textContent = "正在连接分析引擎…";
     el.enginePulseDot?.classList.remove("is-warning", "is-offline");
     el.coverPulseDot?.classList.remove("is-warning", "is-offline");
@@ -819,8 +823,10 @@
     const deployment = String(data.deployment_mode || "development").toLowerCase();
     const isProduction = deployment === "production" || deployment === "prod";
     const dbMode = String(data.database_mode || "");
+    const detail = databaseModeText(dbMode, deployment);
     if (el.engineStatusTitle) el.engineStatusTitle.textContent = isProduction ? "服务引擎已就绪" : "本地引擎已就绪";
-    if (el.engineStatusDetail) el.engineStatusDetail.textContent = databaseModeText(dbMode, deployment);
+    if (el.engineStatusDetail) el.engineStatusDetail.textContent = detail;
+    if (el.engineChip) el.engineChip.title = detail;
     if (el.coverEngineStatus) {
       const count = state.scenarios.length;
       const expression = state.llmEnabled ? "DeepSeek 可接入" : "本地规则表达";
@@ -831,8 +837,10 @@
   }
 
   function setEngineOffline() {
+    const detail = "启动 python main.py 后重新连接";
     if (el.engineStatusTitle) el.engineStatusTitle.textContent = "等待本地引擎";
-    if (el.engineStatusDetail) el.engineStatusDetail.textContent = "启动 python main.py 后重新连接";
+    if (el.engineStatusDetail) el.engineStatusDetail.textContent = detail;
+    if (el.engineChip) el.engineChip.title = detail;
     if (el.coverEngineStatus) el.coverEngineStatus.textContent = "分析引擎未连接 · 启动 python main.py 后可重新连接";
     el.enginePulseDot?.classList.add("is-offline");
     el.coverPulseDot?.classList.add("is-offline");
@@ -3180,21 +3188,37 @@
 
   function renderRecent() {
     if (!el.recentList) return;
+    el.recentList.scrollTop = 0;
     if (!state.recent.length) {
-      el.recentList.innerHTML = `<div class="recent-empty">切换演示场景或导入数据后，这里会保留本次演示的分析摘要。</div>`;
+      el.recentList.innerHTML = `<div class="recent-empty">暂无最近分析</div>`;
       if (el.clearRecentBtn) el.clearRecentBtn.hidden = true;
+      window.requestAnimationFrame(updateRecentWindow);
       return;
     }
     if (el.clearRecentBtn) el.clearRecentBtn.hidden = false;
     const activeId = state.currentRecentId;
-    el.recentList.innerHTML = state.recent.map((record) => `
-      <button class="recent-item ${record.id === activeId ? "is-current" : ""}" type="button" data-recent-id="${escapeHtml(record.id)}">
-        <span class="recent-item-dot"></span>
-        <span class="recent-item-copy">
-          <strong>${escapeHtml(record.title)}</strong>
-          <small>${escapeHtml(record.meta || "分析记录")} · ${escapeHtml(formatClock(record.timestamp))}</small>
-        </span>
-      </button>`).join("");
+    el.recentList.innerHTML = state.recent.map((record) => {
+      const meta = record.meta || "分析记录";
+      const time = formatClock(record.timestamp);
+      return `
+      <button class="recent-item ${record.id === activeId ? "is-current" : ""}" type="button" data-recent-id="${escapeHtml(record.id)}" title="${escapeHtml(`${meta} · ${time}`)}" aria-label="${escapeHtml(`${record.title}，${meta}，${time}`)}">
+        <span class="recent-item-dot" aria-hidden="true"></span>
+        <strong class="recent-item-title">${escapeHtml(record.title)}</strong>
+      </button>`;
+    }).join("");
+    window.requestAnimationFrame(updateRecentWindow);
+  }
+
+  function updateRecentWindow() {
+    if (!el.recentList || !el.recentWindow) return;
+    const list = el.recentList;
+    const scrollable = list.scrollHeight > list.clientHeight + 1;
+    el.recentWindow.classList.toggle("is-scrollable", scrollable);
+    el.recentWindow.classList.toggle("can-scroll-up", scrollable && list.scrollTop > 2);
+    el.recentWindow.classList.toggle(
+      "can-scroll-down",
+      scrollable && list.scrollTop + list.clientHeight < list.scrollHeight - 2,
+    );
   }
 
   function clearRecent() {
@@ -3216,6 +3240,7 @@
   function openNav() {
     document.body.classList.add("nav-open");
     if (el.sidebarScrim) el.sidebarScrim.tabIndex = 0;
+    window.requestAnimationFrame(updateRecentWindow);
   }
 
   function closeNav() {

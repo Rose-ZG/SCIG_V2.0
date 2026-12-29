@@ -2293,3 +2293,254 @@ body.cover-active .skip-link {
     transform: none;
   }
 }
+
+/* ==========================================================================
+   Sidebar: quiet footer + scrollable recent-analysis window
+   ========================================================================== */
+
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sidebar > * {
+  flex-shrink: 0;
+}
+
+.recent-block {
+  flex: 0 0 auto;
+  min-height: 0;
+  margin-top: 20px;
+  padding-bottom: 0;
+}
+
+.workspace-card {
+  gap: 2px;
+  padding: 0 8px 14px;
+  margin-bottom: 14px;
+}
+
+.workspace-meta {
+  font-size: 11.5px;
+}
+
+.brand-copy small {
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+}
+
+.side-nav {
+  gap: 3px;
+}
+
+.recent-head {
+  align-items: center;
+  padding: 0 9px;
+  margin-bottom: 7px;
+}
+
+.recent-title {
+  margin: 0;
+  color: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+.recent-clear {
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.recent-clear:hover {
+  color: var(--ink-2);
+}
+
+.recent-window {
+  position: relative;
+}
+
+.recent-window::before,
+.recent-window::after {
+  position: absolute;
+  right: 5px;
+  left: 1px;
+  z-index: 2;
+  height: 16px;
+  pointer-events: none;
+  content: "";
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.recent-window::before {
+  top: 0;
+  background: linear-gradient(to bottom, rgba(var(--sidebar-rgb), 0.98), transparent);
+}
+
+.recent-window::after {
+  bottom: 0;
+  background: linear-gradient(to top, rgba(var(--sidebar-rgb), 0.98), transparent);
+}
+
+.recent-window.can-scroll-up::before,
+.recent-window.can-scroll-down::after {
+  opacity: 1;
+}
+
+.recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 112px;
+  padding: 0 2px 0 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y proximity;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--green-rgb), 0.32) transparent;
+  scrollbar-gutter: stable;
+}
+
+.recent-list::-webkit-scrollbar {
+  width: 3px;
+}
+
+.recent-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.recent-list::-webkit-scrollbar-thumb {
+  background: rgba(var(--green-rgb), 0.3);
+  border-radius: 999px;
+}
+
+.recent-item {
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 9px;
+  color: var(--muted);
+  scroll-snap-align: start;
+  border-radius: 6px;
+}
+
+.recent-item:hover {
+  color: var(--ink);
+  background: rgba(var(--card-rgb), 0.45);
+}
+
+.recent-item.is-current {
+  color: var(--ink);
+  background: rgba(var(--card-rgb), 0.66);
+  box-shadow: inset 0 0 0 1px rgba(var(--line-rgb), 0.35);
+}
+
+.recent-item-dot {
+  width: 5px;
+  height: 5px;
+  margin-top: 0;
+  background: var(--line-strong);
+}
+
+.recent-item.is-current .recent-item-dot {
+  background: var(--green);
+}
+
+.recent-item-title {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-empty {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 46px;
+  padding: 10px 9px;
+  color: var(--faint);
+  font-size: 11.5px;
+  text-align: left;
+}
+
+.sidebar-foot {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 11px;
+  padding-top: 12px;
+  margin-top: auto;
+  border-top: 1px solid rgba(var(--line-rgb), 0.6);
+}
+
+.theme-block {
+  gap: 0;
+  padding: 0 8px;
+}
+
+.sidebar-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 8px 2px;
+}
+
+.sidebar-meta-row .engine-chip {
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+}
+
+.sidebar-meta-row .pulse-dot {
+  margin-top: 0;
+}
+
+.sidebar-meta-row .engine-chip strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-meta-row .sidebar-cover-btn {
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  width: auto;
+  padding: 2px 0;
+  margin: 0;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  border: 0;
+  border-radius: 0;
+}
+
+.sidebar-meta-row .sidebar-cover-btn:hover {
+  color: var(--ink);
+}

@@ -20,8 +20,8 @@
       } catch (error) {}
     })();
   </script>
-  <link rel="stylesheet" href="/styles.css?v=20261228c" />
-  <link rel="stylesheet" href="/theme.css?v=20261228c" />
+  <link rel="stylesheet" href="/styles.css?v=20261229a" />
+  <link rel="stylesheet" href="/theme.css?v=20261229a" />
 </head>
 <body class="cover-active">
   <a class="skip-link" href="#mainContent">跳到主要内容</a>
@@ -145,7 +145,7 @@
         <i class="pulse-dot" id="coverPulseDot"></i>
         <span id="coverEngineStatus">正在连接分析引擎…</span>
       </div>
-      <div class="cover-edition" id="coverEdition">SCIG v0.6.0 · 合成演示数据 · 13 组案例</div>
+      <div class="cover-edition" id="coverEdition">SCIG v0.6.1 · 合成演示数据 · 13 组案例</div>
     </footer>
   </section>
 
@@ -167,13 +167,11 @@
       </div>
 
       <div class="workspace-card">
-        <span class="micro-label">当前工作区</span>
         <strong>催化与材料研究组</strong>
         <span class="workspace-meta"><i class="status-dot"></i>商业演示空间</span>
       </div>
 
       <nav class="side-nav" aria-label="页面章节">
-        <span class="micro-label">工作台</span>
         <a class="side-link is-active" href="#brief" data-section-link="brief">
           <span>决策简报</span>
         </a>
@@ -188,38 +186,34 @@
         </a>
         <button class="side-link as-button" id="guideBtn" type="button">
           <span>演示路线</span>
-          <span class="side-link-tail">3 min</span>
         </button>
       </nav>
 
       <section class="recent-block" aria-labelledby="recentTitle">
         <div class="recent-head">
-          <span class="micro-label" id="recentTitle">最近分析</span>
-          <button class="text-btn" id="clearRecentBtn" type="button">清空</button>
+          <h2 class="recent-title" id="recentTitle">最近分析</h2>
+          <button class="text-btn recent-clear" id="clearRecentBtn" type="button">清空</button>
         </div>
-        <div class="recent-list" id="recentList"></div>
+        <div class="recent-window" id="recentWindow">
+          <div class="recent-list" id="recentList" aria-label="最近分析记录"></div>
+        </div>
       </section>
 
       <div class="sidebar-foot">
         <div class="theme-block">
-          <span class="micro-label">外观主题</span>
-          <div class="theme-switch theme-switch-compact" data-theme-switch aria-label="界面主题"></div>
+          <div class="theme-switch theme-switch-compact" data-theme-switch aria-label="外观主题"></div>
         </div>
-        <div class="engine-chip">
-          <i class="pulse-dot" id="enginePulseDot"></i>
-          <div>
+        <div class="sidebar-meta-row">
+          <div class="engine-chip" id="engineChip" title="引擎状态">
+            <i class="pulse-dot" id="enginePulseDot"></i>
             <strong id="engineStatusTitle">正在连接引擎</strong>
-            <small id="engineStatusDetail">读取本地分析环境…</small>
+            <small id="engineStatusDetail" class="sr-only">读取本地分析环境…</small>
           </div>
+          <button class="sidebar-cover-btn" id="homeCoverBtn" type="button">
+            <span>返回封面</span>
+            <span aria-hidden="true">→</span>
+          </button>
         </div>
-        <div class="version-line">
-          <span>SCIG v0.6.0</span>
-          <span class="version-badge">演示原型</span>
-        </div>
-        <button class="sidebar-cover-btn" id="homeCoverBtn" type="button">
-          <span>返回封面</span>
-          <span aria-hidden="true">→</span>
-        </button>
       </div>
     </aside>
     <button class="sidebar-scrim" id="sidebarScrim" type="button" aria-label="关闭导航" tabindex="-1"></button>
@@ -735,6 +729,6 @@
   </dialog>
 
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
-  <script src="/app.js?v=20261228c"></script>
+  <script src="/app.js?v=20261229a"></script>
 </body>
 </html>

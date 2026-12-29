@@ -265,7 +265,14 @@ class HttpSmokeTests(unittest.TestCase):
             script = response.read().decode("utf-8")
         for marker in ("coverScreen", "engineBadge", "enterWorkbenchBtn", "data-theme-switch", "theme.css"):
             self.assertIn(marker, html)
-        for marker in ('id="coverSkipBtn"', 'id="homeCoverBtn"', 'id="copyFormulaBtn"'):
+        for marker in (
+            'id="coverSkipBtn"',
+            'id="homeCoverBtn"',
+            'id="copyFormulaBtn"',
+            'id="recentWindow"',
+            'class="sidebar-meta-row"',
+            'id="engineStatusDetail" class="sr-only"',
+        ):
             self.assertIn(marker, html)
         for theme in ('"paper"', '"blueprint"', '"graphite"', '"specimen"'):
             self.assertIn(theme, script)
