@@ -27,6 +27,9 @@ SESSION_COOKIE_NAME = "scig_session"
 SESSION_DAYS_DEFAULT = 30
 MAX_FAILED_ATTEMPTS = 5
 FAILED_ATTEMPT_WINDOW = timedelta(minutes=10)
+DEFAULT_ADMIN_USERNAME = "admin"
+DEFAULT_ADMIN_EMAIL = "admin@scig.local"
+DEFAULT_ADMIN_DISPLAY_NAME = "管理员"
 
 _SCRYPT_N = 2**14
 _SCRYPT_R = 8
@@ -38,6 +41,14 @@ _DUMMY_PASSWORD_HASH = (
     "scrypt$16384$8$1$pMZ7IPOf6/T1hFG0W+xatw==$"
     "uRhGSjWU9II2AQvvUmvhmQFgwATq+XHQ3JCXel84ah4tQjVJa4QXZZGQvDdp3F2egALrGNueJ6TvXsLQXtaGmg=="
 )
+# Built-in initial credential for the seeded administrator.  The plaintext is
+# intentionally not stored here; deployments should override it via
+# ZHIGOU_ADMIN_PASSWORD, especially because the requested initial password is
+# short and numeric.
+DEFAULT_ADMIN_PASSWORD_HASH = (
+    "scrypt$16384$8$1$5teznqY/uOk6VG2I816s7Q==$"
+    "/xy6zD9ialWncpic2ztd8EojLPSya5jNGjvj4vsLUm5937GG/7iOXcFsJTiNOmXEBJwOtxne34efRid6i5KXTA=="
+)
 
 _EMAIL_RE = re.compile(
     r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@"
@@ -45,6 +56,7 @@ _EMAIL_RE = re.compile(
     r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$"
 )
 _NEWLINE_RE = re.compile(r"\s+")
+_USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9_.-]{2,31}$")
 
 
 class AuthError(Exception):
@@ -90,6 +102,35 @@ def validate_display_name(value: Any) -> str:
     if not 1 <= len(name) <= 40:
         raise AuthError("姓名或称呼需为 1–40 个字符。", code="invalid_name")
     return name
+
+
+def normalize_username(value: Any) -> str:
+    if not isinstance(value, str):
+        raise AuthError("请输入邮箱或管理员账号。", code="invalid_identifier")
+    text = unicodedata.normalize("NFKC", value).strip().lower()
+    if not text:
+        raise AuthError("请输入邮箱或管理员账号。", code="invalid_identifier")
+    if not _USERNAME_RE.fullmatch(text):
+        raise AuthError("请输入有效的邮箱或管理员账号。", code="invalid_identifier")
+    return text
+
+
+def normalize_login_identifier(value: Any) -> tuple[str, str]:
+    """Resolve a login string to ``(normalized_key, kind)``.
+
+    Values containing ``@`` are validated as email addresses; all other values
+    are treated as administrator usernames.  Ordinary registered accounts only
+    have emails, so this does not widen their login surface.
+    """
+
+    if not isinstance(value, str):
+        raise AuthError("请输入邮箱或管理员账号。", code="invalid_identifier")
+    text = unicodedata.normalize("NFKC", value).strip()
+    if not text:
+        raise AuthError("请输入邮箱或管理员账号。", code="invalid_identifier")
+    if "@" in text:
+        return validate_email(text), "email"
+    return normalize_username(text), "username"
 
 
 def validate_password(value: Any, *, require_strength: bool = True) -> str:
@@ -305,14 +346,16 @@ class AuthService:
     def login(
         self,
         *,
-        email: Any,
         password: Any,
+        identifier: Any = None,
+        email: Any = None,
         ip: str = "",
         user_agent: str = "",
     ) -> AuthOutcome:
-        normalized_email = validate_email(email)
+        raw_identifier = identifier if identifier is not None else email
+        login_key, identifier_kind = normalize_login_identifier(raw_identifier)
         if not isinstance(password, str) or not password:
-            raise AuthError("请输入邮箱和密码。", code="invalid_credentials")
+            raise AuthError("请输入账号和密码。", code="invalid_credentials")
         if len(password) > 128:
             raise AuthError("密码不能超过 128 位。", code="invalid_password")
         ip_value = _safe_ip(ip)
@@ -320,7 +363,7 @@ class AuthService:
 
         since = now_utc() - FAILED_ATTEMPT_WINDOW
         allowed = self.store.reserve_login_attempt(
-            email=normalized_email,
+            email=login_key,
             ip=ip_value,
             since=since,
             max_attempts=MAX_FAILED_ATTEMPTS,
@@ -329,36 +372,40 @@ class AuthService:
         if not allowed:
             self.store.record_auth_event(
                 event="login_blocked",
-                email=normalized_email,
+                email=login_key,
                 ip=ip_value,
                 user_agent=agent,
             )
             raise AuthError("登录尝试过多，请 10 分钟后再试。", status=429, code="too_many_attempts")
 
-        user = self.store.get_user_by_email(normalized_email)
+        user = (
+            self.store.get_user_by_email(login_key)
+            if identifier_kind == "email"
+            else self.store.get_user_by_username(login_key)
+        )
         if user is None:
             _verify_dummy(password)
             self.store.record_auth_event(
                 event="login_failed",
-                email=normalized_email,
+                email=login_key,
                 ip=ip_value,
                 user_agent=agent,
             )
-            raise AuthError("邮箱或密码不正确。", status=401, code="invalid_credentials")
+            raise AuthError("账号或密码不正确。", status=401, code="invalid_credentials")
 
         if not verify_password(password, user.get("password_hash")):
             self.store.record_auth_event(
                 event="login_failed",
-                email=normalized_email,
+                email=login_key,
                 user_id=user["id"],
                 ip=ip_value,
                 user_agent=agent,
             )
-            raise AuthError("邮箱或密码不正确。", status=401, code="invalid_credentials")
+            raise AuthError("账号或密码不正确。", status=401, code="invalid_credentials")
 
         self.store.record_auth_event(
             event="login_success",
-            email=normalized_email,
+            email=login_key,
             user_id=user["id"],
             ip=ip_value,
             user_agent=agent,
@@ -366,6 +413,65 @@ class AuthService:
         token = self._issue_session(user["id"], ip=ip_value, user_agent=agent)
         refreshed = self.store.get_user_by_id(user["id"]) or user
         return AuthOutcome(token=token, state=self.state(refreshed))
+
+    def ensure_admin_account(
+        self,
+        *,
+        username: str,
+        email: str,
+        display_name: str,
+        password: str | None = None,
+    ) -> dict[str, Any]:
+        """Idempotently seed the administrator account.
+
+        A supplied password (for example from ZHIGOU_ADMIN_PASSWORD) is hashed
+        with the current parameters and rotates an existing administrator's
+        digest when it differs.  Without one, the built-in initial hash is used
+        only when the account does not exist yet.
+        """
+
+        normalized_username = normalize_username(username)
+        password_value = str(password) if password is not None and str(password) != "" else None
+        if password_value is not None and len(password_value) > 128:
+            raise ValueError("administrator password must be at most 128 characters")
+        existing = self.store.get_user_by_username(normalized_username)
+        if existing is not None:
+            if password_value is not None and not verify_password(
+                password_value, existing.get("password_hash")
+            ):
+                self.store.update_user_password(
+                    existing["id"], hash_password(password_value)
+                )
+                existing = self.store.get_user_by_id(existing["id"]) or existing
+            return existing
+
+        password_hash = (
+            hash_password(password_value)
+            if password_value is not None
+            else DEFAULT_ADMIN_PASSWORD_HASH
+        )
+        email_value = validate_email(email)
+        name_value = validate_display_name(display_name)
+        user = self.store.create_user(
+            user_id=str(uuid.uuid4()),
+            email=email_value,
+            display_name=name_value,
+            password_hash=password_hash,
+            role="admin",
+            username=normalized_username,
+        )
+        if user is None:
+            raced = self.store.get_user_by_username(normalized_username)
+            if raced is not None:
+                return raced
+            raise RuntimeError("administrator account could not be seeded: email is already in use")
+        self.store.record_auth_event(
+            event="admin_seeded",
+            email=email_value,
+            user_id=user["id"],
+            user_agent="system",
+        )
+        return user
 
     def _issue_session(self, user_id: str, *, ip: str, user_agent: str) -> str:
         self.store.purge_expired_sessions()

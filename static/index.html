@@ -20,8 +20,8 @@
       } catch (error) {}
     })();
   </script>
-  <link rel="stylesheet" href="/styles.css?v=20261229f" />
-  <link rel="stylesheet" href="/theme.css?v=20261229f" />
+  <link rel="stylesheet" href="/styles.css?v=20261229g" />
+  <link rel="stylesheet" href="/theme.css?v=20261229g" />
 </head>
 <body class="cover-active">
   <a class="skip-link" href="#mainContent">跳到主要内容</a>
@@ -487,7 +487,7 @@
         </section>
 
         <footer class="page-footer">
-          <span>SCIG v0.8.0 · 合成演示数据，不构成真实实验结论</span>
+          <span>SCIG v0.8.1 · 合成演示数据，不构成真实实验结论</span>
         </footer>
       </div>
     </main>
@@ -720,12 +720,12 @@
             <button class="auth-tab" type="button" role="tab" id="authRegisterTab" aria-selected="false" aria-controls="registerForm" data-auth-mode="register">注册</button>
           </div>
           <h2 class="auth-title" id="authTitle">欢迎回来</h2>
-          <p class="auth-lead" id="authLead">使用邮箱登录，继续你的研究。</p>
+          <p class="auth-lead" id="authLead">使用邮箱或管理员账号登录，继续你的研究。</p>
           <p class="auth-error" id="authError" role="alert" hidden></p>
           <form class="auth-form" id="loginForm" role="tabpanel" aria-labelledby="authLoginTab" method="post" novalidate>
             <label class="auth-field">
-              <span>邮箱</span>
-              <input id="loginEmail" name="email" type="email" inputmode="email" autocomplete="email" placeholder="name@lab.edu.cn" maxlength="254" aria-describedby="authError" required />
+              <span>邮箱 / 管理员账号</span>
+              <input id="loginEmail" name="identifier" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="name@lab.edu.cn 或 admin" maxlength="254" aria-describedby="authError" required />
             </label>
             <label class="auth-field">
               <span>密码</span>
@@ -806,6 +806,6 @@
   </dialog>
 
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
-  <script src="/app.js?v=20261229f"></script>
+  <script src="/app.js?v=20261229g"></script>
 </body>
 </html>

@@ -21,6 +21,7 @@ from zhi_engine.deepseek_client import DeepSeekAPIError, DeepSeekSettings, gener
 from zhi_engine.interpretation import interpret_result
 from zhi_engine.reporting import build_report_docx
 from zhi_engine.runtime_config import (
+    admin_seed_settings,
     cookie_secure,
     env_bool,
     present_database_env_names,
@@ -150,6 +151,7 @@ def build_runtime() -> AppRuntime:
             cookie_secure=cookie_secure(deployment_mode),
             session_days=session_days(),
         )
+        auth.ensure_admin_account(**admin_seed_settings())
         return AppRuntime(
             store=ConversationStore(database_url, legacy_json_path=legacy_json),
             user_store=user_store,
@@ -189,6 +191,7 @@ def build_runtime() -> AppRuntime:
         cookie_secure=cookie_secure(deployment_mode),
         session_days=session_days(),
     )
+    auth.ensure_admin_account(**admin_seed_settings())
     return AppRuntime(
         store=ConversationStore(database_url, legacy_json_path=legacy_json),
         user_store=user_store,
@@ -208,7 +211,7 @@ class ZhigouServer(ThreadingHTTPServer):
 
 
 class AppHandler(BaseHTTPRequestHandler):
-    server_version = "ZhigouEngine/0.8"
+    server_version = "ZhigouEngine/0.8.1"
 
     @property
     def runtime(self) -> AppRuntime:
@@ -305,7 +308,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 return
             if path == "/api/auth/login":
                 outcome = self.auth.login(
-                    email=payload.get("email"),
+                    identifier=payload.get("identifier", payload.get("email")),
                     password=payload.get("password"),
                     ip=ip,
                     user_agent=user_agent,

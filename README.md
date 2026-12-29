@@ -5,11 +5,11 @@
   <p><strong>面向小样本科研数据的证据感知科学判断与下一实验决策引擎</strong></p>
 
 <p>
-  <img alt="Version" src="https://img.shields.io/badge/version-0.8.0-1f6feb" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.8.1-1f6feb" />
   <img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" />
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white" />
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-Optional_Persistence-4169E1?logo=postgresql&logoColor=white" />
-  <img alt="Tests" src="https://img.shields.io/badge/tests-54_passing-2ea44f" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-58_passing-2ea44f" />
 </p>
 
 <p>
@@ -43,13 +43,13 @@
 
 | 项目 | 当前状态 |
 | --- | --- |
-| 当前版本 | `0.8.0` |
+| 当前版本 | `0.8.1` |
 | 成熟度 | 可运行、可测试、可进行商业演示的科研决策原型 |
 | 演示界面 | 封面页（可拖动 3D 徽章 + 账户入口）+ 登录/注册面板 + 证据决策工作台：四套科研主题、账户卡、论证路径、拟合与实验、渐进披露的证据与记录、33 组化学/材料/能源/环境/高分子数据（3 核心 + 30 案例库）、领域筛选与响应式布局 |
 | 默认工作模式 | 本地规则代理 + 物理约束优化 |
 | 生产数据存储 | 推荐外部 PostgreSQL；账号、会话、登录审计与对话/报告记录共用该库；未配置时进入临时模式并在界面明确提示 |
 | 可选大模型 | DeepSeek API；不可用时可配置为本地规则兜底 |
-| 自动化验证 | 54 项 `unittest`，覆盖核心分析、33 组案例契约与决策输出、案例目录/单案例接口、账户注册/登录/会话/并发原子限流/哈希存储、代理信任与数据库别名校验、问答意图、大模型解读与降级、HTTP、封面/登录界面静态契约、报告和公式安全 |
+| 自动化验证 | 58 项 `unittest`，覆盖核心分析、33 组案例契约与决策输出、案例目录/单案例接口、账户注册/登录/会话/并发原子限流/哈希存储、预置管理员与用户名登录、代理信任与数据库别名校验、问答意图、大模型解读与降级、HTTP、封面/登录界面静态契约、报告和公式安全 |
 
 ## 核心能力
 
@@ -66,27 +66,28 @@
 | 报告与审计 | Markdown/DOCX 报告；数据哈希、随机种子、版本和决策链 | `audit`、可下载报告 |
 | 商业演示 | 封面页与可拖动 3D 徽章、四套科研主题、决策简报、研究解读、3 组核心实时场景 + 30 组领域案例、领域筛选、渐进式证据视图、实验候选导出、演示路线与研究助手 | `demo_scenarios`、`case_library`、`/api/scenarios`、`/api/interpret`、证据决策工作台 |
 | 案例目录 | 33 组案例的元数据、分类计数、样本数、温区与安全上限摘要；按 ID 获取完整案例数据 | `case_library`、`/api/scenarios`、`/api/scenarios/{id}` |
-| 用户账户 | 邮箱注册、密码登录、30 天 HttpOnly 会话、退出、登录失败限流、登录/注册/退出审计；密码仅保存 scrypt 摘要，会话仅保存令牌哈希 | `users`、`user_sessions`、`auth_events`、`/api/auth/*` |
+| 用户账户 | 邮箱注册、邮箱或管理员账号登录、预置 `admin` 管理员、30 天 HttpOnly 会话、退出、登录失败限流、登录/注册/退出审计；密码仅保存 scrypt 摘要，会话仅保存令牌哈希 | `users`、`user_sessions`、`auth_events`、`/api/auth/*` |
 | 交互工作台 | 响应式证据决策工作台、CSV/JSON 导入、报告预览与下载、可选 DeepSeek 适配 | `/api/bootstrap`、`/api/analyze`、`/api/report`、`/api/chat` |
 
 异常样本只会被**标记与解释**，不会被静默删除；所有模型选择均保留证据链和拒答路径。
 
 ## 商业演示模式
 
-网页端已升级为“证据决策工作台”：入口是一张研究刊物式的封面，进入后按“决策简报 → 论证路径 → 拟合与实验 → 证据与记录”阅读，把一次科学判断讲成一份可以直接翻阅的**决策备忘录**。v0.6 进一步减少界面小图标，新增四套朴素的科研主题、可拖动 3D 徽章，以及按主题适配的极光、毛玻璃、流光边框、三维倾斜、黏性融合与点击融合。v0.7 将案例库扩展到 **33 组**（3 组核心演示 + 30 组领域数据），新增环境化学、高分子材料两类，加入领域筛选、案例目录与单案例后端接口，并补齐案例契约校验。v0.8 加入邮箱注册/登录与 PostgreSQL 用户库，替换侧栏的工作区占位信息，并继续删减封面和工作台上的装饰性小字。
+网页端已升级为“证据决策工作台”：入口是一张研究刊物式的封面，进入后按“决策简报 → 论证路径 → 拟合与实验 → 证据与记录”阅读，把一次科学判断讲成一份可以直接翻阅的**决策备忘录**。v0.6 进一步减少界面小图标，新增四套朴素的科研主题、可拖动 3D 徽章，以及按主题适配的极光、毛玻璃、流光边框、三维倾斜、黏性融合与点击融合。v0.7 将案例库扩展到 **33 组**（3 组核心演示 + 30 组领域数据），新增环境化学、高分子材料两类，加入领域筛选、案例目录与单案例后端接口，并补齐案例契约校验。v0.8 加入邮箱注册/登录与 PostgreSQL 用户库，替换侧栏的工作区占位信息，并继续删减封面和工作台上的装饰性小字。v0.8.1 增加预置管理员账号和用户名登录。
 
 ### 登录、注册与用户数据库
 
 - **入口**：封面右上角提供“登录 / 注册”；点击“进入工作台”时先打开登录面板，可直接登录、注册，或点“暂不登录，先浏览工作台”以访客身份进入。“浏览 33 组实验数据”也会以访客身份进入并打开案例库。进入工作台后，左上角账户卡可随时打开登录面板或查看账户。
-- **界面**：登录与注册共用一张双栏面板，窄屏时为上下布局。注册填写姓名/称呼、邮箱、密码和确认密码；前端先做基本校验，服务端再做最终校验；错误在表单上方就地提示。注册成功后自动登录，并继续进入工作台。面板会明确显示当前账户是“写入用户数据库”还是“临时模式”。
-- **用户库**：账户、会话与认证事件写入应用 PostgreSQL 的 `users`、`user_sessions`、`auth_events` 表，与对话、分析记录、报告共用同一个数据库连接配置。密码只保存带随机盐的 `scrypt` 摘要（`scrypt$16384$8$1$...`）；浏览器只持有随机生成的会话令牌，数据库只保存其 SHA-256 哈希。
+- **管理员账号**：系统在启动或冷启动时幂等预置管理员 `admin`（显示名“管理员”，角色 `admin`，内部邮箱 `admin@scig.local`），初始密码 `092421`。登录面板的“邮箱 / 管理员账号”输入 `admin` 即可；也支持 `admin@scig.local`。预置账号在每次实例初始化时补齐，因此线上未接入数据库时管理员仍可登录，但会话仍属于临时模式。账号弹窗会显示“管理员账户”与 `@admin` 标识。`092421` 是明确按要求提供的弱初始密码，不适合生产：公开部署前请用 `ZHIGOU_ADMIN_PASSWORD` 覆盖，或限制入口访问。
+- **界面**：登录与注册共用一张双栏面板，窄屏时为上下布局。登录可填邮箱或管理员账号；注册填写姓名/称呼、邮箱、密码和确认密码；前端先做基本校验，服务端再做最终校验；错误在表单上方就地提示。注册成功后自动登录，并继续进入工作台。面板会明确显示当前账户是“写入用户数据库”还是“临时模式”。
+- **用户库**：账户、会话与认证事件写入应用 PostgreSQL 的 `users`、`user_sessions`、`auth_events` 表，与对话、分析记录、报告共用同一个数据库连接配置。`users` 含 `username`、`role` 等字段；普通用户通过邮箱登录，`admin` 通过用户名登录。密码只保存带随机盐的 `scrypt` 摘要（`scrypt$16384$8$1$...`）；浏览器只持有随机生成的会话令牌，数据库只保存其 SHA-256 哈希。
 - **会话**：默认 30 天，可用 `ZHIGOU_SESSION_DAYS` 调整；Cookie 名称为 `scig_session`，带 `HttpOnly`、`SameSite=Lax`，HTTPS/生产环境带 `Secure`。每次登录生成新令牌，退出时服务端删除对应会话并清除 Cookie。
-- **滥用控制与审计**：同一“邮箱 + IP”在 10 分钟内累计 5 次失败登录后暂停尝试；成功登录会重置失败计数。登录尝试在 `auth_events` 中以 `login_attempt` 原子占位（同键使用事务级 advisory lock，避免并发请求同时绕过限制），并记录登录成功、失败、限流拦截、注册与退出事件。默认仅信任 socket 对端地址；Vercel 或显式 `ZHIGOU_TRUST_PROXY=true` 时才采用 `X-Forwarded-For`。
-- **持久化边界**：连接数据库时账户持久保存；未连接数据库的 Serverless 实例使用临时内存账户，页面会显示“临时模式”提示；Serverless 可能把下一次请求路由到没有内存状态的实例，因此刷新或重启后账户可能失效。要在线上长期保存账号，请为部署配置 PostgreSQL（见“生产部署”）。
+- **滥用控制与审计**：同一“登录标识（邮箱或管理员账号）+ IP”在 10 分钟内累计 5 次失败登录后暂停尝试；成功登录会重置失败计数。登录尝试在 `auth_events` 中以 `login_attempt` 原子占位（同键使用事务级 advisory lock，避免并发请求同时绕过限制），并记录登录成功、失败、限流拦截、注册、管理员预置与退出事件。默认仅信任 socket 对端地址；Vercel 或显式 `ZHIGOU_TRUST_PROXY=true` 时才采用 `X-Forwarded-For`。
+- **持久化边界**：连接数据库时账户持久保存；未连接数据库的 Serverless 实例使用临时内存账户，页面会显示“临时模式”提示；Serverless 可能把下一次请求路由到没有内存状态的实例，因此刷新或重启后普通账户会失效。预置管理员每次冷启动都会补回，因此 `admin` 可在每个实例登录，但其会话和账户信息仍是临时的。要在线上长期保存账号与会话，请为部署配置 PostgreSQL（见“生产部署”）。
 - **最近分析**：仍保存在浏览器 `localStorage`，登录后按账户 ID 隔离，不会上传到用户数据库；“账户”弹窗只展示账户本身与加入/最近登录时间。
 
 > [!NOTE]
-> 当前账户系统是轻量身份层：尚未包含邮箱验证、密码找回、多因素认证、第三方登录与账户注销接口；工作台仍保留访客路径，分析流程本身不按账户隔离数据。
+> 当前账户系统是轻量身份层：尚未包含邮箱验证、密码找回、多因素认证、第三方登录与账户注销接口；管理员目前只有角色与账户标识，没有额外管理后台或权限控制；工作台仍保留访客路径，分析流程本身不按账户隔离数据。
 
 ### 封面与四套科研主题
 
@@ -407,7 +408,7 @@ python main.py
 
 浏览器访问：<http://127.0.0.1:8000>
 
-本地入口默认允许使用内嵌 PostgreSQL，并在未配置 DeepSeek 时使用本地规则代理，适合演示和开发验证。注册与登录会写入该内嵌库的 `users`、`user_sessions` 与 `auth_events` 表，重启本地服务后账号和会话仍然有效。
+本地入口默认允许使用内嵌 PostgreSQL，并在未配置 DeepSeek 时使用本地规则代理，适合演示和开发验证。注册与登录会写入该内嵌库的 `users`、`user_sessions` 与 `auth_events` 表，重启本地服务后账号和会话仍然有效。启动后即预置管理员 `admin`，可直接用初始密码登录。
 
 启动后默认载入“催化转化 · 证据补全”演示场景。可切换顶部三套核心案例、打开“案例库 33”按领域筛选三十组化学/材料/能源/环境/高分子数据、点击侧栏“演示路线”，或直接导入自己的 CSV / JSON 数据体验完整证据链。
 
@@ -417,13 +418,14 @@ python main.py
 python -m unittest discover -s tests -v
 ```
 
-预期结果：54 项测试全部通过。测试覆盖：
+预期结果：58 项测试全部通过。测试覆盖：
 
 - 单位归一化、原始值保留与追溯字段；
 - 三道证据门控、Bootstrap 稳定性和开放集拒答；
 - 33 组案例的契约完整性与分析输出可用性、“补证 / 闭环 / 异常复核”状态覆盖、新案例的模型家族多样性，以及来源字段与不确定度；
 - 案例目录、分类计数、单案例查询与 `validate_scenarios()` / `get_scenario()` 契约；
 - 账户注册、自动登录、重复邮箱、错误密码、JSON Content-Type 限制、Cookie 属性、会话恢复、退出失效、会话过期、失败登录并发原子限流与成功重置，以及 scrypt 密码摘要和会话令牌哈希存储；
+- 预置管理员在内存与 FastAPI 临时模式下的初始化、按用户名/邮箱登录、角色与用户名返回、重复初始化幂等、环境变量覆盖密码滚动，以及管理员种子配置解析；
 - 数据库连接变量优先级与托管别名、非 Postgres 连接拒绝、Cookie `Secure` 默认值与显式覆盖/空值回退、代理 IP 信任策略与会话有效期解析；
 - 本地研究助手对拒答、下一步实验与异常问题的证据约束回答；
 - 研究解读的本地兜底、DeepSeek JSON 解析、摘要内容、缓存与调用失败降级；
@@ -473,7 +475,7 @@ python -m unittest discover -s tests -v
 | `GET` | `/api/health` | 检查部署、数据库模式与 DeepSeek 配置状态 | 无 |
 | `GET` | `/api/auth/session` | 读取当前浏览器登录状态、用户公开信息与账户持久化标记 | 无数据库时为临时账户模式 |
 | `POST` | `/api/auth/register` | 邮箱注册；成功后写入用户库并自动登录（设置 `scig_session` Cookie） | 数据库用于持久保存；无数据库时仅当前实例有效 |
-| `POST` | `/api/auth/login` | 邮箱 + 密码登录并轮换会话令牌 | 同上 |
+| `POST` | `/api/auth/login` | 邮箱或管理员账号 + 密码登录并轮换会话令牌 | 同上 |
 | `POST` | `/api/auth/logout` | 撤销当前会话并清除 Cookie | 同上 |
 | `GET` | `/api/bootstrap` | 获取工作台能力、33 组案例（`demo_scenarios`）、案例目录摘要（`case_library`）、演示结果与配置警告 | 无数据库时可降级返回 |
 | `GET` | `/api/scenarios` | 获取 33 组案例的轻量目录、8 个领域计数与样本/温区摘要（不含原始数据行） | 无 |
@@ -511,6 +513,14 @@ curl -b cookies.txt -X POST http://127.0.0.1:8000/api/auth/logout \
   -H "Content-Type: application/json" -d '{}'
 ```
 
+预置管理员登录示例（请在生产环境先通过 `ZHIGOU_ADMIN_PASSWORD` 覆盖初始密码）：
+
+```shell
+curl -i -c admin-cookies.txt -X POST http://127.0.0.1:8000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"identifier":"admin","password":"092421"}'
+```
+
 注册/登录成功返回统一的会话状态（不包含密码或会话令牌）：
 
 ```json
@@ -519,6 +529,7 @@ curl -b cookies.txt -X POST http://127.0.0.1:8000/api/auth/logout \
   "user": {
     "id": "b1f5c1d8-…",
     "email": "lin@example.test",
+    "username": null,
     "display_name": "林知夏",
     "role": "member",
     "created_at": "2026-12-29T03:20:00+00:00",
@@ -532,12 +543,13 @@ curl -b cookies.txt -X POST http://127.0.0.1:8000/api/auth/logout \
 ```
 
 - 注册体字段：`display_name`（也兼容 `name`）、`email`、`password`；密码需为 8–128 位且同时包含字母和数字。
-- 登录体字段：`email`、`password`；邮箱大小写不敏感，登录错误统一返回“邮箱或密码不正确。”。
+- 登录体字段：`identifier`（邮箱或管理员账号，兼容旧字段 `email`）、`password`；邮箱和用户名均大小写不敏感。管理员登录后响应中的 `user.username` 为 `admin`、`user.role` 为 `admin`；普通用户 `username` 为 `null`。
+- 登录错误统一返回“账号或密码不正确。”；登录标识格式错误返回 `invalid_identifier` 或 `invalid_email`。
 - 登录、注册与退出请求必须使用 `Content-Type: application/json`；仅靠简单跨站表单或 `text/plain` 请求无法触发账户操作，否则返回 `415` 与 `code=unsupported_media_type`。
 - 认证响应带 `Cache-Control: no-store`；会话 Cookie 默认 `Max-Age=2592000`（30 天）、`HttpOnly`、`SameSite=Lax`，HTTPS/生产环境附带 `Secure`。
 - 认证成功与失败响应都带 `Cache-Control: no-store`，FastAPI 还会带 `Vary: Cookie`；服务端未处理异常仅返回通用错误，不暴露堆栈或数据库细节。
 - 用户不存在时仍执行一次等效的 scrypt 校验，以减小邮箱枚举的时序差。连续失败登录会返回 `429` 与 `code=too_many_attempts`。
-- 失败响应体为 `{"error": "...", "code": "..."}`，可能的 `code` 包括 `invalid_email`、`invalid_name`、`invalid_password`、`email_taken`、`invalid_credentials`、`too_many_attempts`、`auth_unavailable`。
+- 失败响应体为 `{"error": "...", "code": "..."}`，可能的 `code` 包括 `invalid_identifier`、`invalid_email`、`invalid_name`、`invalid_password`、`email_taken`、`invalid_credentials`、`too_many_attempts`、`auth_unavailable`。
 - `/api/auth/session` 在未登录、Cookie 缺失或过期时返回 `authenticated=false`、`user=null`，但保留 `persistent` / `persistence` 信息，供界面提示临时模式。
 
 `/api/health` 额外返回 `auth_persistence`、`database_source` 与 `database_env`（仅环境变量名，不含值），便于确认线上是否真正连接了用户数据库。
@@ -694,6 +706,10 @@ curl -b cookies.txt -X POST http://127.0.0.1:8000/api/auth/logout \
 | `ZHIGOU_SESSION_DAYS` | 否 | `30` | 登录会话有效天数，限制在 1–365 |
 | `ZHIGOU_COOKIE_SECURE` | 否 | 生产/HTTPS 为 `true` | 是否给会话 Cookie 加 `Secure`；仅在本机以 HTTP 调试 FastAPI 时可显式设为 `false` |
 | `ZHIGOU_TRUST_PROXY` | 否 | Vercel 为 `true`，自托管为 `false` | 是否采用 `X-Forwarded-For` 作为客户端 IP；启用前确保反向代理覆盖该头，否则客户端可伪造限流 IP |
+| `ZHIGOU_ADMIN_USERNAME` | 否 | `admin` | 预置管理员登录名；3–32 位小写字母/数字/._-，会转为小写 |
+| `ZHIGOU_ADMIN_PASSWORD` | 强烈建议覆盖 | 内置初始密码 | 管理员初始/轮换密码；非空时启动时计算 scrypt 摘要，并更新已存在管理员的摘要；留空时沿用内置初始密码 |
+| `ZHIGOU_ADMIN_EMAIL` | 否 | `admin@scig.local` | 管理员内部邮箱（可用于邮箱方式登录与账户展示） |
+| `ZHIGOU_ADMIN_NAME` | 否 | `管理员` | 管理员显示名 |
 
 数据库连接的解析顺序为：`ZHIGOU_DATABASE_URL` → `POSTGRES_URL_NON_POOLING` → `POSTGRES_URL` → `DATABASE_URL` → `NEON_DATABASE_URL` → `SUPABASE_DATABASE_URL` → `PGDATABASE_URL`（仅接受 `postgres://` / `postgresql://`）。因此接入 Vercel Postgres、Neon 或 Supabase 的常见托管注入方式时，无需重复改写连接变量；仍建议在部署平台确认实际来源。启动或首次请求时会自动创建 `users`、`user_sessions`、`auth_events` 及索引；现有对话/审计表保持不变。
 
@@ -721,6 +737,7 @@ python main.py
 - [ ] PostgreSQL 使用独立账号、最小权限、TLS 和备份策略；
 - [ ] 所有密钥由密钥管理服务注入，仓库和前端中无明文；
 - [ ] 需要持久保存账号、审计与历史时配置 PostgreSQL（`ZHIGOU_DATABASE_URL` 或平台注入的 Postgres 变量），并设置 `ZHIGOU_REQUIRE_EXTERNAL_DB=true`；
+- [ ] 公开部署前设置 `ZHIGOU_ADMIN_PASSWORD` 覆盖弱初始密码，并在不需要时限制管理员入口；
 - [ ] 运行完整自动化测试并保存测试记录；
 - [ ] 使用真实领域数据完成模型校准、误差评估和专家验收；
 - [ ] 在反向代理或平台层配置 TLS、角色授权、全站级速率限制和请求体限制（应用内已提供登录失败限流）；
@@ -738,7 +755,7 @@ python main.py
 | 决策链测试 | 三道门控、异常归因、主动实验设计、可重复性 |
 | 案例库测试 | 33 组案例契约、分类计数、温区/安全约束、新案例证据状态、模型家族多样性、来源字段与不确定度 |
 | 目录与查询测试 | `scenario_catalog()`、`validate_scenarios()`、`get_scenario()` 与未知 ID |
-| 账户与安全测试 | scrypt 加盐摘要、密码强度、邮箱与称呼校验、会话令牌哈希、Cookie 属性、注册自动登录、重复邮箱、错误凭据、登录失败限流与成功重置、过期会话、退出失效与审计事件 |
+| 账户与安全测试 | scrypt 加盐摘要、密码强度、邮箱/用户名与称呼校验、预置管理员登录、管理员密码覆盖、角色返回、会话令牌哈希、Cookie 属性、注册自动登录、重复邮箱、错误凭据、登录失败并发原子限流与成功重置、过期会话、退出失效与审计事件 |
 | 问答测试 | 拒答、开放集、下一步实验、公式与物理约束问题的证据约束回答 |
 | 研究解读测试 | 本地兜底、摘要最小化、DeepSeek JSON 解析、缓存命中与调用失败降级 |
 | 接口冒烟测试 | 本地 HTTP 的 Health、Bootstrap、Analyze、Interpret、`/api/auth/*`、`/api/scenarios` 与 `/api/scenarios/{id}`（含 404）；FastAPI 能力一致性与 DOCX 响应 |
@@ -776,9 +793,10 @@ python -m unittest discover -s tests -v
 8. 大模型解读只接收紧凑分析摘要，不接收原始数据行；输出只作为带来源标记的表达层，不参与数值计算、排序、门控、拒答或实验选点。
 9. 用户密码仅保存带随机盐的 scrypt 摘要；注册、登录、会话接口均不返回密码摘要或会话令牌。
 10. 会话令牌为随机值，数据库只保存其 SHA-256 哈希；Cookie 设置 `HttpOnly`、`SameSite=Lax`，HTTPS/生产环境附带 `Secure`，退出时服务端撤销会话。
-11. 登录错误统一返回“邮箱或密码不正确。”；未知邮箱仍执行等效 scrypt 校验。同一“邮箱 + IP”在 10 分钟内累计 5 次失败后返回 429，成功登录重置失败计数；认证事件写入 `auth_events`。
+11. 登录错误统一返回“账号或密码不正确。”；未知标识仍执行等效 scrypt 校验。同一“登录标识 + IP”在 10 分钟内累计 5 次失败后返回 429，成功登录重置失败计数；认证事件写入 `auth_events`。
 12. 未连接数据库时，API 与界面都会明确标记“临时模式”，不把内存账户伪装成持久数据。
 13. 登录、注册与退出只接受 JSON 请求，跨站简单表单无法触发；登录限流使用事务级锁原子占位。仅 Vercel 或显式配置 `ZHIGOU_TRUST_PROXY=true` 时才信任 `X-Forwarded-For`。
+14. 管理员初始密码以 scrypt 摘要形式预置，可通过 `ZHIGOU_ADMIN_PASSWORD` 在启动时轮换；管理员角色当前不授予额外后台接口，但仍应在公开部署前覆盖弱初始密码。
 
 ### 使用方必须补充的控制
 
@@ -796,8 +814,9 @@ python -m unittest discover -s tests -v
 - 主动实验设计目前以单一主变量“温度”为核心，多变量、离散工艺条件和批量选点仍需扩展；
 - 约束 DSL 已有内部规则结构，但尚未提供完整用户语法、版本化规则仓库和迁移机制；
 - 知识图谱当前用于结果组织，尚未接入经过审校的文献证据库和引用系统；
-- 账户系统当前覆盖邮箱注册、密码登录、会话与登录审计；尚未提供邮箱验证、密码找回、多因素认证、第三方登录、账户注销接口与角色权限，工作台分析流程本身不按账户隔离；注册接口尚未单独设置 IP 级配额，重复邮箱会明确返回 `409`，生产使用应叠加边缘限流与验证码/验证邮件；
-- 尚未内置多租户、任务队列、分布式追踪、全站级限流和模型插件注册；现有登录限流按“邮箱 + IP”计数，不能替代边缘/WAF 限流；
+- 账户系统当前覆盖邮箱注册、邮箱/用户名登录、预置管理员、会话与登录审计；尚未提供邮箱验证、密码找回、多因素认证、第三方登录、账户注销接口与细粒度角色权限，管理员目前没有独立管理后台，工作台分析流程本身不按账户隔离；注册接口尚未单独设置 IP 级配额，重复邮箱会明确返回 `409`，生产使用应叠加边缘限流与验证码/验证邮件；
+- 管理员初始密码 `092421` 是按要求预置的弱密码且已在文档中公开，仅适合内部演示；正式上线前必须用 `ZHIGOU_ADMIN_PASSWORD` 覆盖（启动时自动更新摘要），并限制访问入口；
+- 尚未内置多租户、任务队列、分布式追踪、全站级限流和模型插件注册；现有登录限流按“登录标识 + IP”计数，不能替代边缘/WAF 限流；
 - `auth_events` 当前不自动归档或清理（过期会话在登录/注册时清理），生产部署应补充事件表保留策略、归档任务和监控；
 - 当前自动化测试聚焦功能正确性，仍需增加负载、并发、故障注入、数据库迁移和端到端浏览器测试；
 - 在任何真实设备或高风险实验环境中使用前，必须完成领域专家验收与独立安全评估。
@@ -813,7 +832,13 @@ python -m unittest discover -s tests -v
 <details>
 <summary><strong>注册的账号保存在哪里，线上重启会丢吗？</strong></summary>
 
-账号写入应用连接的 PostgreSQL：`users` 保存账户与密码摘要，`user_sessions` 保存会话哈希与过期时间，`auth_events` 保存登录尝试、注册、登录成功/失败、限流与退出事件。本地 `python main.py` 默认使用持久化的内嵌 PostgreSQL；线上 Serverless 必须接入外部 PostgreSQL 才能真正保存账号。未连接数据库时，认证接口会返回 `persistent=false`，登录面板与账户弹窗显示“临时模式”；刷新、实例回收或请求落到其他实例后账户可能失效。可访问 `/api/health` 查看 `auth_persistence`、`database_source` 与 `database_env`。
+账号写入应用连接的 PostgreSQL：`users` 保存用户名、角色、账户与密码摘要，`user_sessions` 保存会话哈希与过期时间，`auth_events` 保存登录尝试、注册、登录成功/失败、管理员预置、限流与退出事件。本地 `python main.py` 默认使用持久化的内嵌 PostgreSQL；线上 Serverless 必须接入外部 PostgreSQL 才能真正保存账号与登录会话。未连接数据库时，认证接口会返回 `persistent=false`，登录面板与账户弹窗显示“临时模式”；刷新、实例回收或请求落到其他实例后普通账户可能失效。预置管理员会在每次实例初始化时补齐，因此 `admin` 可重新登录，但其会话仍可能随实例切换而失效。可访问 `/api/health` 查看 `auth_persistence`、`database_source` 与 `database_env`。
+</details>
+
+<details>
+<summary><strong>预置管理员账号是什么，怎么修改密码？</strong></summary>
+
+默认管理员登录名为 `admin`、初始密码为 `092421`，显示名“管理员”，角色为 `admin`。登录时在“邮箱 / 管理员账号”输入 `admin` 即可（也支持内部邮箱 `admin@scig.local` 或大写形式）。在部署环境中设置 `ZHIGOU_ADMIN_PASSWORD` 后重新启动，应用会为已存在的管理员滚动更新密码摘要；还可通过 `ZHIGOU_ADMIN_USERNAME`、`ZHIGOU_ADMIN_EMAIL`、`ZHIGOU_ADMIN_NAME` 覆盖其余资料。公开部署前请改用强密码。
 </details>
 
 <details>

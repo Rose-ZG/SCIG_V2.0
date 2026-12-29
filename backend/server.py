@@ -30,6 +30,7 @@ from zhi_engine.deepseek_client import DeepSeekAPIError, DeepSeekSettings, gener
 from zhi_engine.interpretation import interpret_result
 from zhi_engine.reporting import build_report_docx
 from zhi_engine.runtime_config import (
+    admin_seed_settings,
     cookie_secure,
     env_bool,
     present_database_env_names,
@@ -50,7 +51,7 @@ DATA = ROOT / "data"
 if os.environ.get("VERCEL"):
     os.environ.setdefault("ZHIGOU_ENV", "production")
 
-app = FastAPI(title="Zhigou Engine", version="0.8.0")
+app = FastAPI(title="Zhigou Engine", version="0.8.1")
 app.mount("/assets", StaticFiles(directory=ASSETS), name="assets")
 logger = logging.getLogger("scig.auth")
 
@@ -117,6 +118,7 @@ def _get_runtime() -> Runtime:
                         cookie_secure=cookie_secure(deployment_mode),
                         session_days=session_days(),
                     )
+                    auth.ensure_admin_account(**admin_seed_settings())
                     store: ConversationStore | EphemeralConversationStore = ConversationStore(
                         database_url,
                         legacy_json_path=DATA / "conversations.json",
@@ -141,6 +143,7 @@ def _get_runtime() -> Runtime:
                         cookie_secure=cookie_secure(deployment_mode),
                         session_days=session_days(),
                     )
+                    auth.ensure_admin_account(**admin_seed_settings())
                     database_mode = "ephemeral"
                     active_source = "none"
                     configuration_warning = "数据库暂不可用，已切换为临时会话与临时账户模式；分析与智能对话可用，但历史与账户不会持久保存。"
@@ -155,6 +158,7 @@ def _get_runtime() -> Runtime:
                     cookie_secure=cookie_secure(deployment_mode),
                     session_days=session_days(),
                 )
+                auth.ensure_admin_account(**admin_seed_settings())
                 database_mode = "ephemeral"
                 active_source = "none"
                 configuration_warning = "未配置外部数据库，当前使用临时会话与临时账户模式；分析与智能对话可用，但历史与账户不会持久保存。"
@@ -483,7 +487,7 @@ async def auth_login(request: Request) -> JSONResponse:
         runtime = _get_runtime()
         outcome = await asyncio.to_thread(
             runtime.auth.login,
-            email=payload.get("email"),
+            identifier=payload.get("identifier", payload.get("email")),
             password=payload.get("password"),
             ip=ip,
             user_agent=user_agent,

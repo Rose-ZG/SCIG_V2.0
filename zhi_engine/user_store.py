@@ -30,6 +30,7 @@ else:
 USER_COLUMNS = (
     "id",
     "email",
+    "username",
     "display_name",
     "password_hash",
     "role",
@@ -38,7 +39,15 @@ USER_COLUMNS = (
     "last_login_at",
     "login_count",
 )
-PUBLIC_USER_FIELDS = ("id", "email", "display_name", "role", "created_at", "last_login_at")
+PUBLIC_USER_FIELDS = (
+    "id",
+    "email",
+    "username",
+    "display_name",
+    "role",
+    "created_at",
+    "last_login_at",
+)
 
 
 def _now_iso() -> str:
@@ -80,6 +89,7 @@ class EphemeralUserStore:
         self.lock = threading.Lock()
         self._users: dict[str, dict[str, Any]] = {}
         self._emails: dict[str, str] = {}
+        self._usernames: dict[str, str] = {}
         self._sessions: dict[str, dict[str, Any]] = {}
         self._events: list[dict[str, Any]] = []
 
@@ -91,14 +101,16 @@ class EphemeralUserStore:
         display_name: str,
         password_hash: str,
         role: str = "member",
+        username: str | None = None,
     ) -> dict[str, Any] | None:
         now = _now_iso()
         with self.lock:
-            if email in self._emails:
+            if email in self._emails or (username and username in self._usernames):
                 return None
             user = {
                 "id": str(user_id),
                 "email": email,
+                "username": username,
                 "display_name": display_name,
                 "password_hash": password_hash,
                 "role": role,
@@ -109,6 +121,8 @@ class EphemeralUserStore:
             }
             self._users[user["id"]] = user
             self._emails[email] = user["id"]
+            if username:
+                self._usernames[username] = user["id"]
             return copy.deepcopy(user)
 
     def get_user_by_email(self, email: str) -> dict[str, Any] | None:
@@ -123,6 +137,22 @@ class EphemeralUserStore:
         with self.lock:
             user = self._users.get(str(user_id))
             return copy.deepcopy(user) if user else None
+
+    def get_user_by_username(self, username: str) -> dict[str, Any] | None:
+        with self.lock:
+            user_id = self._usernames.get(username)
+            if not user_id:
+                return None
+            user = self._users.get(user_id)
+            return copy.deepcopy(user) if user else None
+
+    def update_user_password(self, user_id: str, password_hash: str) -> None:
+        now = _now_iso()
+        with self.lock:
+            user = self._users.get(str(user_id))
+            if user is not None:
+                user["password_hash"] = password_hash
+                user["updated_at"] = now
 
     def create_session(
         self,
@@ -291,6 +321,7 @@ class PostgresUserStore:
             CREATE TABLE IF NOT EXISTS users (
                 id UUID PRIMARY KEY,
                 email TEXT NOT NULL UNIQUE,
+                username TEXT,
                 display_name TEXT NOT NULL,
                 password_hash TEXT NOT NULL,
                 role TEXT NOT NULL DEFAULT 'member',
@@ -299,6 +330,14 @@ class PostgresUserStore:
                 last_login_at TIMESTAMPTZ,
                 login_count INTEGER NOT NULL DEFAULT 0
             )
+            """,
+            """
+            ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT
+            """,
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username_unique
+            ON users (LOWER(username))
+            WHERE username IS NOT NULL
             """,
             """
             CREATE TABLE IF NOT EXISTS user_sessions (
@@ -354,6 +393,7 @@ class PostgresUserStore:
         return {
             "id": str(row["id"]),
             "email": row["email"],
+            "username": row.get("username"),
             "display_name": row["display_name"],
             "password_hash": row["password_hash"],
             "role": row["role"],
@@ -371,19 +411,20 @@ class PostgresUserStore:
         display_name: str,
         password_hash: str,
         role: str = "member",
+        username: str | None = None,
     ) -> dict[str, Any] | None:
         with self.lock:
             with self._connect() as conn:
                 with conn.cursor(row_factory=dict_row) as cur:
                     cur.execute(
                         """
-                        INSERT INTO users (id, email, display_name, password_hash, role)
-                        VALUES (%s, %s, %s, %s, %s)
-                        ON CONFLICT (email) DO NOTHING
-                        RETURNING id, email, display_name, password_hash, role,
+                        INSERT INTO users (id, email, username, display_name, password_hash, role)
+                        VALUES (%s, %s, %s, %s, %s, %s)
+                        ON CONFLICT DO NOTHING
+                        RETURNING id, email, username, display_name, password_hash, role,
                                   created_at, updated_at, last_login_at, login_count
                         """,
-                        (uuid.UUID(str(user_id)), email, display_name, password_hash, role),
+                        (uuid.UUID(str(user_id)), email, username, display_name, password_hash, role),
                     )
                     row = cur.fetchone()
         return self._row_to_user(row) if row else None
@@ -394,7 +435,7 @@ class PostgresUserStore:
                 with conn.cursor(row_factory=dict_row) as cur:
                     cur.execute(
                         """
-                        SELECT id, email, display_name, password_hash, role,
+                        SELECT id, email, username, display_name, password_hash, role,
                                created_at, updated_at, last_login_at, login_count
                         FROM users
                         WHERE email = %s
@@ -410,7 +451,7 @@ class PostgresUserStore:
                 with conn.cursor(row_factory=dict_row) as cur:
                     cur.execute(
                         """
-                        SELECT id, email, display_name, password_hash, role,
+                        SELECT id, email, username, display_name, password_hash, role,
                                created_at, updated_at, last_login_at, login_count
                         FROM users
                         WHERE id = %s
@@ -419,6 +460,35 @@ class PostgresUserStore:
                     )
                     row = cur.fetchone()
         return self._row_to_user(row) if row else None
+
+    def get_user_by_username(self, username: str) -> dict[str, Any] | None:
+        with self.lock:
+            with self._connect() as conn:
+                with conn.cursor(row_factory=dict_row) as cur:
+                    cur.execute(
+                        """
+                        SELECT id, email, username, display_name, password_hash, role,
+                               created_at, updated_at, last_login_at, login_count
+                        FROM users
+                        WHERE LOWER(username) = %s
+                        """,
+                        (username,),
+                    )
+                    row = cur.fetchone()
+        return self._row_to_user(row) if row else None
+
+    def update_user_password(self, user_id: str, password_hash: str) -> None:
+        with self.lock:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        UPDATE users
+                        SET password_hash = %s, updated_at = NOW()
+                        WHERE id = %s
+                        """,
+                        (password_hash, uuid.UUID(str(user_id))),
+                    )
 
     def create_session(
         self,
@@ -460,7 +530,7 @@ class PostgresUserStore:
                 with conn.cursor(row_factory=dict_row) as cur:
                     cur.execute(
                         """
-                        SELECT u.id, u.email, u.display_name, u.password_hash, u.role,
+                        SELECT u.id, u.email, u.username, u.display_name, u.password_hash, u.role,
                                u.created_at, u.updated_at, u.last_login_at, u.login_count
                         FROM user_sessions s
                         JOIN users u ON u.id = s.user_id

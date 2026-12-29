@@ -149,7 +149,7 @@
     "loginForm", "loginEmail", "loginPassword", "loginSubmit",
     "registerForm", "registerName", "registerEmail", "registerPassword", "registerConfirm", "registerSubmit",
     "authDbNote", "authGuestBtn", "authCloseBtn",
-    "accountDialog", "accountDialogAvatar", "accountDialogName", "accountDialogEmail",
+    "accountDialog", "accountDialogTitle", "accountDialogAvatar", "accountDialogName", "accountDialogEmail",
     "accountCreatedAt", "accountLastLoginAt", "accountStorageNote", "accountLogoutBtn",
     "toastRegion",
   ];
@@ -1066,7 +1066,17 @@
     const user = state.auth.authenticated ? state.auth.user : null;
     if (el.accountDialogAvatar) el.accountDialogAvatar.textContent = user ? avatarInitial(user.display_name) : "—";
     if (el.accountDialogName) el.accountDialogName.textContent = user?.display_name || "—";
-    if (el.accountDialogEmail) el.accountDialogEmail.textContent = user?.email || "—";
+    if (el.accountDialogTitle) {
+      el.accountDialogTitle.textContent = user?.role === "admin" ? "管理员账户" : "我的账户";
+    }
+    if (el.accountDialogEmail) {
+      const identity = user
+        ? user.username
+          ? `@${user.username}${user.email ? ` · ${user.email}` : ""}`
+          : user.email || "—"
+        : "—";
+      el.accountDialogEmail.textContent = identity;
+    }
     if (el.accountCreatedAt) el.accountCreatedAt.textContent = user ? formatAccountDate(user.created_at) : "—";
     if (el.accountLastLoginAt) {
       el.accountLastLoginAt.textContent = user ? formatAccountDate(user.last_login_at) : "—";
@@ -1119,7 +1129,9 @@
     const registering = mode === "register";
     if (el.authTitle) el.authTitle.textContent = registering ? "创建账户" : "欢迎回来";
     if (el.authLead) {
-      el.authLead.textContent = registering ? "填写基本信息，保存你的研究身份。" : "使用邮箱登录，继续你的研究。";
+      el.authLead.textContent = registering
+        ? "填写基本信息，保存你的研究身份。"
+        : "使用邮箱或管理员账号登录，继续你的研究。";
     }
     if (el.authTabs) {
       el.authTabs.querySelectorAll("[data-auth-mode]").forEach((tab) => {
@@ -1132,8 +1144,9 @@
     if (el.loginForm) el.loginForm.hidden = registering;
     if (el.registerForm) el.registerForm.hidden = !registering;
     setAuthError("");
-    if (registering && el.registerEmail && !el.registerEmail.value && el.loginEmail?.value) {
-      el.registerEmail.value = el.loginEmail.value;
+    const loginValue = el.loginEmail?.value.trim() || "";
+    if (registering && el.registerEmail && !el.registerEmail.value && loginValue.includes("@")) {
+      el.registerEmail.value = loginValue;
     }
     if (!registering && el.loginEmail && !el.loginEmail.value && el.registerEmail?.value) {
       el.loginEmail.value = el.registerEmail.value;
@@ -1243,16 +1256,23 @@
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
   }
 
+  function isValidLoginIdentifier(value) {
+    const text = String(value || "").trim();
+    if (!text) return false;
+    if (text.includes("@")) return isValidEmail(text);
+    return /^[A-Za-z0-9][A-Za-z0-9_.-]{2,31}$/.test(text);
+  }
+
   async function submitLogin() {
     if (state.authBusy) return;
-    const email = String(el.loginEmail?.value || "").trim();
+    const account = String(el.loginEmail?.value || "").trim();
     const password = String(el.loginPassword?.value || "");
-    if (!email) {
-      setAuthError("请输入邮箱地址。", el.loginEmail);
+    if (!account) {
+      setAuthError("请输入邮箱或管理员账号。", el.loginEmail);
       return;
     }
-    if (!isValidEmail(email)) {
-      setAuthError("请输入有效的邮箱地址。", el.loginEmail);
+    if (!isValidLoginIdentifier(account)) {
+      setAuthError("请输入有效的邮箱或管理员账号。", el.loginEmail);
       return;
     }
     if (!password) {
@@ -1262,7 +1282,7 @@
     setAuthError("");
     setAuthBusy(true, "login");
     try {
-      const data = await authRequest("/api/auth/login", { email, password });
+      const data = await authRequest("/api/auth/login", { identifier: account, password });
       handleAuthSuccess(data);
     } catch (error) {
       setAuthBusy(false);

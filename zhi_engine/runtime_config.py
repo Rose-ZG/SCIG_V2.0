@@ -5,7 +5,12 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 
-from zhi_engine.auth import SESSION_DAYS_DEFAULT
+from zhi_engine.auth import (
+    DEFAULT_ADMIN_DISPLAY_NAME,
+    DEFAULT_ADMIN_EMAIL,
+    DEFAULT_ADMIN_USERNAME,
+    SESSION_DAYS_DEFAULT,
+)
 
 
 # Explicit SCIG configuration wins.  The remaining names are commonly injected
@@ -93,3 +98,36 @@ def session_days(environ: Mapping[str, str] | None = None) -> int:
         return max(1, min(int(str(raw).strip()), 365))
     except (TypeError, ValueError):
         return SESSION_DAYS_DEFAULT
+
+
+def _configured_value(
+    values: Mapping[str, str],
+    name: str,
+    default: str,
+) -> str:
+    raw = values.get(name)
+    if raw is None:
+        return default
+    text = str(raw).strip()
+    return text or default
+
+
+def admin_seed_settings(environ: Mapping[str, str] | None = None) -> dict[str, str | None]:
+    """Environment overrides for the pre-seeded administrator account.
+
+    When ZHIGOU_ADMIN_PASSWORD is absent/blank the AuthService uses the built-in
+    initial credential hash.  A non-empty override is hashed at startup and
+    rotates an existing administrator's password if it differs.
+    """
+
+    values = os.environ if environ is None else environ
+    raw_password = values.get("ZHIGOU_ADMIN_PASSWORD")
+    password: str | None = None
+    if raw_password is not None and str(raw_password).strip() != "":
+        password = str(raw_password)
+    return {
+        "username": _configured_value(values, "ZHIGOU_ADMIN_USERNAME", DEFAULT_ADMIN_USERNAME).lower(),
+        "email": _configured_value(values, "ZHIGOU_ADMIN_EMAIL", DEFAULT_ADMIN_EMAIL).lower(),
+        "display_name": _configured_value(values, "ZHIGOU_ADMIN_NAME", DEFAULT_ADMIN_DISPLAY_NAME),
+        "password": password,
+    }

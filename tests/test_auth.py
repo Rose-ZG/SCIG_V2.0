@@ -11,6 +11,7 @@ from zhi_engine.auth import (
     extract_session_token,
     hash_password,
     hash_session_token,
+    normalize_login_identifier,
     now_utc,
     validate_display_name,
     validate_email,
@@ -35,9 +36,17 @@ class AuthPrimitiveTests(unittest.TestCase):
 
     def test_validation_normalizes_and_rejects_bad_input(self) -> None:
         self.assertEqual(validate_email("  QA.User@Example.COM "), "qa.user@example.com")
+        self.assertEqual(normalize_login_identifier(" Admin "), ("admin", "username"))
+        self.assertEqual(
+            normalize_login_identifier("  QA.User@Example.COM "),
+            ("qa.user@example.com", "email"),
+        )
         with self.assertRaises(AuthError) as context:
             validate_email("not-an-email")
         self.assertEqual(context.exception.code, "invalid_email")
+        with self.assertRaises(AuthError) as context:
+            normalize_login_identifier("bad email")
+        self.assertEqual(context.exception.code, "invalid_identifier")
 
         self.assertEqual(validate_display_name("  林   知夏  "), "林 知夏")
         with self.assertRaises(AuthError) as context:
@@ -128,9 +137,9 @@ class AuthServiceFlowTests(unittest.TestCase):
         self.assertEqual(context.exception.status, 401)
         self.assertEqual(context.exception.code, "invalid_credentials")
         with self.assertRaises(AuthError) as context:
-            self.service.login(email="missing@example.test", password=self.password, ip="127.0.0.1")
+            self.service.login(identifier="missing@example.test", password=self.password, ip="127.0.0.1")
         self.assertEqual(context.exception.status, 401)
-        self.assertEqual(context.exception.message, "邮箱或密码不正确。")
+        self.assertEqual(context.exception.message, "账号或密码不正确。")
 
         for field, kwargs, code in (
             ("display_name", {"display_name": "", "email": "new@example.test", "password": "ScigPass2026!"}, "invalid_name"),
@@ -216,6 +225,58 @@ class AuthServiceFlowTests(unittest.TestCase):
             thread.join()
         self.assertEqual(results.count(401), 5)
         self.assertEqual(results.count(429), 5)
+
+    def _seed_admin(self, **overrides):
+        settings = {
+            "username": "admin",
+            "email": "admin@scig.local",
+            "display_name": "管理员",
+        }
+        settings.update(overrides)
+        return self.service.ensure_admin_account(**settings)
+
+    def test_seeded_admin_logs_in_by_username_or_email(self) -> None:
+        admin = self._seed_admin()
+        self.assertEqual(admin["role"], "admin")
+        self.assertEqual(admin["username"], "admin")
+        self.assertEqual(admin["display_name"], "管理员")
+        self.assertTrue(admin["password_hash"].startswith("scrypt$"))
+
+        by_username = self.service.login(identifier="admin", password="092421", ip="10.1.0.1")
+        self.assertTrue(by_username.state["authenticated"])
+        self.assertEqual(by_username.state["user"]["id"], admin["id"])
+        self.assertEqual(by_username.state["user"]["username"], "admin")
+        self.assertEqual(by_username.state["user"]["role"], "admin")
+        self.assertEqual(by_username.state["user"]["display_name"], "管理员")
+        self.assertNotIn("password_hash", by_username.state["user"])
+
+        by_email = self.service.login(
+            identifier="ADMIN@SCIG.LOCAL", password="092421", ip="10.1.0.2"
+        )
+        self.assertEqual(by_email.state["user"]["id"], admin["id"])
+        by_casefold = self.service.login(identifier=" Admin ", password="092421", ip="10.1.0.3")
+        self.assertEqual(by_casefold.state["user"]["id"], admin["id"])
+
+        self.assertEqual(self.service.ensure_admin_account(
+            username="admin",
+            email="admin@scig.local",
+            display_name="管理员",
+        )["id"], admin["id"])
+        with self.assertRaises(AuthError) as context:
+            self.service.login(identifier="admin", password="WrongAdmin1!", ip="10.1.0.1")
+        self.assertEqual(context.exception.status, 401)
+        self.assertEqual(context.exception.message, "账号或密码不正确。")
+
+    def test_admin_password_override_rotates_existing_seed(self) -> None:
+        admin = self._seed_admin()
+        overridden = self._seed_admin(password="AdminOverride2026!")
+        self.assertEqual(overridden["id"], admin["id"])
+        with self.assertRaises(AuthError):
+            self.service.login(identifier="admin", password="092421", ip="10.1.1.2")
+        ok = self.service.login(
+            identifier="admin", password="AdminOverride2026!", ip="10.1.1.3"
+        )
+        self.assertTrue(ok.state["authenticated"])
 
 
 if __name__ == "__main__":

@@ -33,6 +33,10 @@ OFFLINE_AUTH_ENV = {
     "ZHIGOU_REQUIRE_EXTERNAL_DB": "false",
     "ZHIGOU_REQUIRE_DEEPSEEK": "false",
     "DEEPSEEK_API_KEY": "",
+    "ZHIGOU_ADMIN_USERNAME": "",
+    "ZHIGOU_ADMIN_PASSWORD": "",
+    "ZHIGOU_ADMIN_EMAIL": "",
+    "ZHIGOU_ADMIN_NAME": "",
 }
 
 
@@ -94,6 +98,11 @@ class HttpSmokeTests(unittest.TestCase):
             deployment_mode="test",
             persistent=False,
             cookie_secure=False,
+        )
+        cls.auth.ensure_admin_account(
+            username="admin",
+            email="admin@scig.local",
+            display_name="管理员",
         )
         runtime = SimpleNamespace(
             store=cls.store,
@@ -226,6 +235,32 @@ class HttpSmokeTests(unittest.TestCase):
             session = json.loads(response.read().decode("utf-8"))
         self.assertFalse(session["authenticated"])
 
+    def test_local_seeded_admin_login_by_username(self) -> None:
+        opener = urllib.request.build_opener(
+            urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())
+        )
+        status, headers, payload = self._post_json(
+            opener,
+            "/api/auth/login",
+            {"identifier": "admin", "password": "092421"},
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["authenticated"])
+        self.assertEqual(payload["user"]["username"], "admin")
+        self.assertEqual(payload["user"]["role"], "admin")
+        self.assertEqual(payload["user"]["display_name"], "管理员")
+        self.assertNotIn("password_hash", payload["user"])
+        self.assertIn("scig_session=", str(headers.get("Set-Cookie", "")))
+
+        with opener.open(f"{self.base_url}/api/auth/session", timeout=15) as response:
+            session = json.loads(response.read().decode("utf-8"))
+        self.assertTrue(session["authenticated"])
+        self.assertEqual(session["user"]["username"], "admin")
+
+        status, headers, payload = self._post_json(opener, "/api/auth/logout", {})
+        self.assertEqual(status, 200)
+        self.assertFalse(payload["authenticated"])
+
     def test_auth_login_validation_duplicate_and_errors(self) -> None:
         email = f"smoke.{uuid.uuid4().hex[:8]}@example.test"
         password = "ScigSmoke2026!"
@@ -238,16 +273,16 @@ class HttpSmokeTests(unittest.TestCase):
         )
 
         with self.assertRaises(urllib.error.HTTPError) as context:
-            self._post_json(opener, "/api/auth/login", {"email": email, "password": "WrongPass2026!"})
+            self._post_json(opener, "/api/auth/login", {"identifier": email, "password": "WrongPass2026!"})
         self.assertEqual(context.exception.code, 401)
         error = json.loads(context.exception.read().decode("utf-8"))
-        self.assertEqual(error["error"], "邮箱或密码不正确。")
+        self.assertEqual(error["error"], "账号或密码不正确。")
         self.assertEqual(error["code"], "invalid_credentials")
 
         status, headers, payload = self._post_json(
             opener,
             "/api/auth/login",
-            {"email": email.upper(), "password": password},
+            {"identifier": email.upper(), "password": password},
         )
         self.assertEqual(status, 200)
         self.assertTrue(payload["authenticated"])
@@ -273,13 +308,13 @@ class HttpSmokeTests(unittest.TestCase):
         self.assertEqual(json.loads(context.exception.read().decode("utf-8"))["code"], "invalid_password")
 
         with self.assertRaises(urllib.error.HTTPError) as context:
-            self._post_json(opener, "/api/auth/login", {"email": "not-an-email", "password": password})
+            self._post_json(opener, "/api/auth/login", {"identifier": "not-an-email@", "password": password})
         self.assertEqual(context.exception.code, 400)
         self.assertEqual(json.loads(context.exception.read().decode("utf-8"))["code"], "invalid_email")
 
         request = urllib.request.Request(
             f"{self.base_url}/api/auth/login",
-            data=json.dumps({"email": email, "password": password}).encode("utf-8"),
+            data=json.dumps({"identifier": email, "password": password}).encode("utf-8"),
             headers={"Content-Type": "text/plain"},
             method="POST",
         )
@@ -429,6 +464,21 @@ class HttpSmokeTests(unittest.TestCase):
                     "unsupported_media_type",
                 )
                 self.assertEqual(wrong_type.headers.get("cache-control"), "no-store")
+
+                admin_login = asyncio.run(
+                    fastapi_server.auth_login(
+                        _AuthRequest(
+                            {"identifier": "admin", "password": "092421"},
+                            headers={"content-type": "application/json"},
+                        )
+                    )
+                )
+                self.assertEqual(admin_login.status_code, 200)
+                admin_payload = json.loads(admin_login.body.decode("utf-8"))
+                self.assertTrue(admin_payload["authenticated"])
+                self.assertEqual(admin_payload["user"]["username"], "admin")
+                self.assertEqual(admin_payload["user"]["role"], "admin")
+                self.assertEqual(admin_payload["user"]["display_name"], "管理员")
         finally:
             fastapi_server._runtime = previous_runtime
 
@@ -577,6 +627,8 @@ class HttpSmokeTests(unittest.TestCase):
             'id="authTabs"',
             'id="loginForm"',
             'id="registerForm"',
+            '邮箱 / 管理员账号',
+            'name="identifier"',
             'id="accountBtn"',
             'id="accountDialog"',
             'id="coverAccountBtn"',

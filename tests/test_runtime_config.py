@@ -3,6 +3,7 @@ from __future__ import annotations
 import unittest
 
 from zhi_engine.runtime_config import (
+    admin_seed_settings,
     cookie_secure,
     env_bool,
     present_database_env_names,
@@ -81,6 +82,39 @@ class RuntimeConfigTests(unittest.TestCase):
         self.assertFalse(trust_proxy({"VERCEL": "1", "ZHIGOU_TRUST_PROXY": "false"}))
         self.assertTrue(trust_proxy({"ZHIGOU_TRUST_PROXY": "true"}))
         self.assertFalse(trust_proxy({"ZHIGOU_TRUST_PROXY": ""}))
+
+    def test_admin_seed_settings_defaults_and_overrides(self) -> None:
+        defaults = admin_seed_settings({})
+        self.assertEqual(
+            defaults,
+            {
+                "username": "admin",
+                "email": "admin@scig.local",
+                "display_name": "管理员",
+                "password": None,
+            },
+        )
+        custom = admin_seed_settings(
+            {
+                "ZHIGOU_ADMIN_USERNAME": " RootAdmin ",
+                "ZHIGOU_ADMIN_EMAIL": " Root@Example.Test ",
+                "ZHIGOU_ADMIN_NAME": " 系统管理员 ",
+                "ZHIGOU_ADMIN_PASSWORD": " Use-A-Real-Strong-Password-123! ",
+            }
+        )
+        self.assertEqual(custom["username"], "rootadmin")
+        self.assertEqual(custom["email"], "root@example.test")
+        self.assertEqual(custom["display_name"], "系统管理员")
+        self.assertEqual(custom["password"], " Use-A-Real-Strong-Password-123! ")
+        blank = admin_seed_settings(
+            {
+                "ZHIGOU_ADMIN_USERNAME": "",
+                "ZHIGOU_ADMIN_EMAIL": " ",
+                "ZHIGOU_ADMIN_NAME": "",
+                "ZHIGOU_ADMIN_PASSWORD": "  ",
+            }
+        )
+        self.assertEqual(blank, defaults)
 
 
 if __name__ == "__main__":
