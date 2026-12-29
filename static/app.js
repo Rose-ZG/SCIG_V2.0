@@ -892,6 +892,7 @@
     const production = deployment === "production" || deployment === "prod";
     if (mode === "embedded") return production ? "内嵌 PostgreSQL（生产配置异常）" : "内嵌 PostgreSQL · 本地演示";
     if (mode === "external") return "外部 PostgreSQL · 审计持久化";
+    if (mode === "sqlite") return "本地 SQLite · 账户与记录持久化";
     if (mode === "ephemeral") return "临时会话 · 重启后记录不保留";
     if (mode === "fake") return "测试模式";
     return "本地规则代理 · 分析就绪";

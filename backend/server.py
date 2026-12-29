@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import re
+import sys
 import threading
 import uuid
 from dataclasses import dataclass
@@ -43,7 +44,16 @@ from zhi_engine.store import ConversationStore, EphemeralConversationStore
 from zhi_engine.user_store import EphemeralUserStore, PostgresUserStore
 
 
-ROOT = Path(__file__).resolve().parents[1]
+def _resource_root() -> Path:
+    """Resolve bundled resources in a PyInstaller desktop build."""
+
+    frozen_root = getattr(sys, "_MEIPASS", None)
+    if getattr(sys, "frozen", False) and frozen_root:
+        return Path(frozen_root)
+    return Path(__file__).resolve().parents[1]
+
+
+ROOT = _resource_root()
 STATIC = ROOT / "static"
 ASSETS = STATIC / "assets"
 DATA = ROOT / "data"
@@ -51,7 +61,7 @@ DATA = ROOT / "data"
 if os.environ.get("VERCEL"):
     os.environ.setdefault("ZHIGOU_ENV", "production")
 
-app = FastAPI(title="Zhigou Engine", version="0.8.1")
+app = FastAPI(title="Zhigou Engine", version="0.9.0")
 app.mount("/assets", StaticFiles(directory=ASSETS), name="assets")
 logger = logging.getLogger("scig.auth")
 
@@ -423,7 +433,7 @@ async def health() -> JSONResponse:
             "database_mode": runtime.database_mode,
             "database_source": runtime.database_source,
             "database_env": present_database_env_names(),
-            "persistence_enabled": runtime.database_mode == "external",
+            "persistence_enabled": runtime.database_mode in {"external", "embedded", "sqlite"},
             "auth_persistence": runtime.auth.persistent,
             "deepseek_configured": runtime.deepseek.enabled,
             "deepseek_model": runtime.deepseek.model,

@@ -211,7 +211,7 @@ class ZhigouServer(ThreadingHTTPServer):
 
 
 class AppHandler(BaseHTTPRequestHandler):
-    server_version = "ZhigouEngine/0.8.1"
+    server_version = "ZhigouEngine/0.9.0"
 
     @property
     def runtime(self) -> AppRuntime:

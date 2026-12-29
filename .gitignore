@@ -30,3 +30,10 @@ get-pip.py
 
 .DS_Store
 Thumbs.db
+
+# Desktop packaging outputs and local tooling
+/build/
+/dist/
+/release/
+/.work/
+/.venv/

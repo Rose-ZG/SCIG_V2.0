@@ -5,15 +5,17 @@
   <p><strong>面向小样本科研数据的证据感知科学判断与下一实验决策引擎</strong></p>
 
 <p>
-  <img alt="Version" src="https://img.shields.io/badge/version-0.8.1-1f6feb" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.9.0-1f6feb" />
   <img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" />
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white" />
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-Optional_Persistence-4169E1?logo=postgresql&logoColor=white" />
-  <img alt="Tests" src="https://img.shields.io/badge/tests-58_passing-2ea44f" />
+  <img alt="Windows Desktop" src="https://img.shields.io/badge/Windows_Desktop-x64-0078D6?logo=windows&logoColor=white" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-61_passing-2ea44f" />
 </p>
 
 <p>
   <a href="#核心能力">核心能力</a> ·
+  <a href="#windows-桌面离线版">桌面版</a> ·
   <a href="#商业演示模式">商业演示</a> ·
   <a href="#系统架构">系统架构</a> ·
   <a href="#快速开始">快速开始</a> ·
@@ -43,13 +45,14 @@
 
 | 项目 | 当前状态 |
 | --- | --- |
-| 当前版本 | `0.8.1` |
-| 成熟度 | 可运行、可测试、可进行商业演示的科研决策原型 |
+| 当前版本 | `0.9.0` |
+| 成熟度 | 可运行、可测试、可进行商业演示的科研决策原型，并提供 Windows 离线桌面版 |
 | 演示界面 | 封面页（可拖动 3D 徽章 + 账户入口）+ 登录/注册面板 + 证据决策工作台：四套科研主题、账户卡、论证路径、拟合与实验、渐进披露的证据与记录、33 组化学/材料/能源/环境/高分子数据（3 核心 + 30 案例库）、领域筛选与响应式布局 |
+| 桌面端 | Windows 10 / 11 x64 离线桌面程序：PySide6 Qt WebEngine 原生窗口 + 内置 FastAPI 本地服务（仅监听 `127.0.0.1` 随机端口）+ 本地 SQLite；不依赖 Python、PostgreSQL 或网络；安装包与便携 ZIP 随 GitHub Release 发布 |
 | 默认工作模式 | 本地规则代理 + 物理约束优化 |
-| 生产数据存储 | 推荐外部 PostgreSQL；账号、会话、登录审计与对话/报告记录共用该库；未配置时进入临时模式并在界面明确提示 |
+| 生产数据存储 | 网页版推荐外部 PostgreSQL；账号、会话、登录审计与对话/报告记录共用该库；未配置时进入临时模式并在界面明确提示。桌面版固定使用本地 SQLite 文件 |
 | 可选大模型 | DeepSeek API；不可用时可配置为本地规则兜底 |
-| 自动化验证 | 58 项 `unittest`，覆盖核心分析、33 组案例契约与决策输出、案例目录/单案例接口、账户注册/登录/会话/并发原子限流/哈希存储、预置管理员与用户名登录、代理信任与数据库别名校验、问答意图、大模型解读与降级、HTTP、封面/登录界面静态契约、报告和公式安全 |
+| 自动化验证 | 61 项 `unittest`，覆盖核心分析、33 组案例契约与决策输出、案例目录/单案例接口、账户注册/登录/会话/并发原子限流/哈希存储、预置管理员与用户名登录、代理信任与数据库别名校验、问答意图、大模型解读与降级、HTTP、封面/登录界面静态契约、报告和公式安全，以及桌面版 SQLite 持久化（账户/会话、对话/分析/报告、并发限流原子性） |
 
 ## 核心能力
 
@@ -67,23 +70,98 @@
 | 商业演示 | 封面页与可拖动 3D 徽章、四套科研主题、决策简报、研究解读、3 组核心实时场景 + 30 组领域案例、领域筛选、渐进式证据视图、实验候选导出、演示路线与研究助手 | `demo_scenarios`、`case_library`、`/api/scenarios`、`/api/interpret`、证据决策工作台 |
 | 案例目录 | 33 组案例的元数据、分类计数、样本数、温区与安全上限摘要；按 ID 获取完整案例数据 | `case_library`、`/api/scenarios`、`/api/scenarios/{id}` |
 | 用户账户 | 邮箱注册、邮箱或管理员账号登录、预置 `admin` 管理员、30 天 HttpOnly 会话、退出、登录失败限流、登录/注册/退出审计；密码仅保存 scrypt 摘要，会话仅保存令牌哈希 | `users`、`user_sessions`、`auth_events`、`/api/auth/*` |
+| 桌面端 | Windows 原生窗口（PySide6 Qt WebEngine）、内置 FastAPI 本地服务、本地 SQLite、菜单与下载对话框、`--smoke-test` 打包自检 | 安装版、便携 ZIP、`SHA256SUMS.txt`（GitHub Release） |
 | 交互工作台 | 响应式证据决策工作台、CSV/JSON 导入、报告预览与下载、可选 DeepSeek 适配 | `/api/bootstrap`、`/api/analyze`、`/api/report`、`/api/chat` |
 
 异常样本只会被**标记与解释**，不会被静默删除；所有模型选择均保留证据链和拒答路径。
 
+## Windows 桌面离线版
+
+v0.9.0 起，SCIG 提供独立的 Windows 桌面程序：把同一套证据分析引擎、33 组案例与前端工作台封装为原生窗口，面向没有 Python / PostgreSQL 环境、或不方便联网的使用者。桌面版与网页版共用 `backend/` 与 `zhi_engine/` 的同一套分析内核和界面，不是另起一套实现。
+
+### 下载
+
+发布页：[GitHub Releases · Rose-ZG/SCIG_V2.0](https://github.com/Rose-ZG/SCIG_V2.0/releases)
+
+| 文件 | 说明 |
+| --- | --- |
+| `SCIG-Desktop-Setup-0.9.0-windows-x64.exe` | 安装版（推荐）：向导式安装到当前用户目录，创建开始菜单与可选桌面快捷方式，无需管理员权限 |
+| `SCIG-Desktop-0.9.0-windows-x64.zip` | 便携版：解压后运行 `SCIG\SCIG.exe`，无需安装 |
+| `SHA256SUMS.txt` | 安装包与便携包的 SHA-256 校验值 |
+
+### 首次使用
+
+1. 启动程序。首次打开会解压并初始化本地引擎，通常需要数秒；窗口内会先显示加载页。
+2. 预置管理员账号为 `admin`，初始密码为 `092421`。在登录面板的“邮箱 / 管理员账号”输入 `admin` 即可；普通账户仍可通过“注册”创建。登录成功后浏览器 Cookie 与界面状态由随程序内置的 WebEngine 配置文件保存。
+3. 选择内置案例或导入 CSV / JSON，即可离线完成模型比较、证据门控、异常复核、开放集判断、下一实验设计与报告导出。
+4. 报告与实验计划导出会弹出系统保存对话框，默认定位到“下载”目录；外部链接在系统默认浏览器中打开。
+
+### 本地数据位置
+
+默认数据目录为 `%APPDATA%\SCIG\ZhigouEngine\`：
+
+| 路径 | 内容 |
+| --- | --- |
+| `scig.sqlite3` | 用户、会话、认证事件、对话、分析记录与报告，使用 WAL 模式的本地 SQLite 文件 |
+| `webengine\` | 登录 Cookie、主题与最近分析等界面状态 |
+| `logs\desktop.log` | 桌面端运行日志 |
+
+备份该目录即可保留管理员、注册用户与分析记录；删除该目录会重置本地数据，管理员账号会在下次启动时重新预置。桌面版通过环境变量 `ZHIGOU_DESKTOP_DATA_DIR` 或命令行参数 `--data-dir` 支持自定义数据目录，通过菜单“文件 → 打开数据目录”可直接定位。
+
+### 离线架构
+
+```text
+┌──────────────────────────────────────────────────────────────┐
+│  PySide6 Qt WebEngine 原生窗口（菜单 / 加载页 / 下载对话框）  │
+├──────────────────────────────────────────────────────────────┤
+│  内置 FastAPI + Uvicorn，仅监听 127.0.0.1 的随机端口          │
+├──────────────────────────────────────────────────────────────┤
+│  与网页版共用的证据分析内核、33 组案例、报告与认证服务        │
+├──────────────────────────────────────────────────────────────┤
+│  本地 SQLite（scig.sqlite3）与 WebEngine 配置文件             │
+└──────────────────────────────────────────────────────────────┘
+```
+
+- 桌面版只监听本机回环地址，不使用外部 PostgreSQL，也不需要联网即可完成全部分析。
+- 若系统环境变量中配置了 `DEEPSEEK_API_KEY`（可选 `DEEPSEEK_BASE_URL`、`DEEPSEEK_MODEL`），桌面版会自动启用 DeepSeek 研究解读润色；未配置时使用本地规则，界面会标明解读来源。
+- 桌面版启动时会读取 `ZHIGOU_ADMIN_PASSWORD`：非空时自动计算 scrypt 摘要并轮换已存在管理员的密码，适合在启动前设置强密码。其余 `ZHIGOU_ADMIN_*` 变量同样生效。
+- 本地 SQLite 数据库未加密；设备多人共用时请依赖 Windows 账户隔离并保护数据目录。
+
+### 本地构建与发布
+
+桌面端由 `.github/workflows/desktop-release.yml` 在推送 `v*` 标签时自动构建并发布：Windows runner 上安装 `requirements-desktop.txt`，用 PyInstaller 打包，运行打包后的 `SCIG.exe --smoke-test` 验证 WebEngine 页面、SQLite 持久化与预置管理员登录，再生成便携 ZIP、Inno Setup 安装包与 `SHA256SUMS.txt`，由 `softprops/action-gh-release` 创建 Release。烟雾报告会作为 Actions artifact 保存。
+
+本地复现：
+
+```powershell
+python -m pip install -r requirements-desktop.txt
+python -m PyInstaller --clean --noconfirm desktop\scig.spec
+$env:ZHIGOU_SMOKE_REPORT = "release\desktop-smoke.json"
+Start-Process dist\SCIG\SCIG.exe -ArgumentList "--smoke-test" -Wait
+```
+
+安装包由 [Inno Setup](https://jrsoftware.org/isinfo.php) 6 编译（本地从用户级目录调用 `ISCC.exe`，CI 通过 Chocolatey 安装）：
+
+```powershell
+ISCC.exe /DMyAppVersion=0.9.0 desktop\installer.iss
+```
+
+> [!NOTE]
+> 桌面版当前仅提供 Windows x64 构建，安装包与可执行文件尚未进行商业代码签名，首次运行可能触发 SmartScreen“未知发布者”提示；请先用 `SHA256SUMS.txt` 校验文件。预置初始密码 `092421` 为按要求提供的弱密码，仅适合内部演示，正式使用前请通过 `ZHIGOU_ADMIN_PASSWORD` 覆盖这一初始密码。
+
 ## 商业演示模式
 
-网页端已升级为“证据决策工作台”：入口是一张研究刊物式的封面，进入后按“决策简报 → 论证路径 → 拟合与实验 → 证据与记录”阅读，把一次科学判断讲成一份可以直接翻阅的**决策备忘录**。v0.6 进一步减少界面小图标，新增四套朴素的科研主题、可拖动 3D 徽章，以及按主题适配的极光、毛玻璃、流光边框、三维倾斜、黏性融合与点击融合。v0.7 将案例库扩展到 **33 组**（3 组核心演示 + 30 组领域数据），新增环境化学、高分子材料两类，加入领域筛选、案例目录与单案例后端接口，并补齐案例契约校验。v0.8 加入邮箱注册/登录与 PostgreSQL 用户库，替换侧栏的工作区占位信息，并继续删减封面和工作台上的装饰性小字。v0.8.1 增加预置管理员账号和用户名登录。
+网页端已升级为“证据决策工作台”：入口是一张研究刊物式的封面，进入后按“决策简报 → 论证路径 → 拟合与实验 → 证据与记录”阅读，把一次科学判断讲成一份可以直接翻阅的**决策备忘录**。v0.6 进一步减少界面小图标，新增四套朴素的科研主题、可拖动 3D 徽章，以及按主题适配的极光、毛玻璃、流光边框、三维倾斜、黏性融合与点击融合。v0.7 将案例库扩展到 **33 组**（3 组核心演示 + 30 组领域数据），新增环境化学、高分子材料两类，加入领域筛选、案例目录与单案例后端接口，并补齐案例契约校验。v0.8 加入邮箱注册/登录与 PostgreSQL 用户库，替换侧栏的工作区占位信息，并继续删减封面和工作台上的装饰性小字。v0.8.1 增加预置管理员账号和用户名登录。v0.9.0 发布 Windows 离线桌面版，同时网页版保持原有部署与访问方式。
 
 ### 登录、注册与用户数据库
 
 - **入口**：封面右上角提供“登录 / 注册”；点击“进入工作台”时先打开登录面板，可直接登录、注册，或点“暂不登录，先浏览工作台”以访客身份进入。“浏览 33 组实验数据”也会以访客身份进入并打开案例库。进入工作台后，左上角账户卡可随时打开登录面板或查看账户。
 - **管理员账号**：系统在启动或冷启动时幂等预置管理员 `admin`（显示名“管理员”，角色 `admin`，内部邮箱 `admin@scig.local`），初始密码 `092421`。登录面板的“邮箱 / 管理员账号”输入 `admin` 即可；也支持 `admin@scig.local`。预置账号在每次实例初始化时补齐，因此线上未接入数据库时管理员仍可登录，但会话仍属于临时模式。账号弹窗会显示“管理员账户”与 `@admin` 标识。`092421` 是明确按要求提供的弱初始密码，不适合生产：公开部署前请用 `ZHIGOU_ADMIN_PASSWORD` 覆盖，或限制入口访问。
 - **界面**：登录与注册共用一张双栏面板，窄屏时为上下布局。登录可填邮箱或管理员账号；注册填写姓名/称呼、邮箱、密码和确认密码；前端先做基本校验，服务端再做最终校验；错误在表单上方就地提示。注册成功后自动登录，并继续进入工作台。面板会明确显示当前账户是“写入用户数据库”还是“临时模式”。
-- **用户库**：账户、会话与认证事件写入应用 PostgreSQL 的 `users`、`user_sessions`、`auth_events` 表，与对话、分析记录、报告共用同一个数据库连接配置。`users` 含 `username`、`role` 等字段；普通用户通过邮箱登录，`admin` 通过用户名登录。密码只保存带随机盐的 `scrypt` 摘要（`scrypt$16384$8$1$...`）；浏览器只持有随机生成的会话令牌，数据库只保存其 SHA-256 哈希。
+- **用户库**：账户、会话与认证事件写入应用 PostgreSQL 的 `users`、`user_sessions`、`auth_events` 表，与对话、分析记录、报告共用同一个数据库连接配置。桌面版不需要 PostgreSQL，改为写入本机 `%APPDATA%\SCIG\ZhigouEngine\scig.sqlite3` 的同名表（`users`、`user_sessions`、`auth_events`、`conversations`、`messages`、`analysis_runs`、`reports`），界面显示“本地 SQLite · 账户与记录持久化”。`users` 含 `username`、`role` 等字段；普通用户通过邮箱登录，`admin` 通过用户名登录。密码只保存带随机盐的 `scrypt` 摘要（`scrypt$16384$8$1$...`）；浏览器只持有随机生成的会话令牌，数据库只保存其 SHA-256 哈希。
 - **会话**：默认 30 天，可用 `ZHIGOU_SESSION_DAYS` 调整；Cookie 名称为 `scig_session`，带 `HttpOnly`、`SameSite=Lax`，HTTPS/生产环境带 `Secure`。每次登录生成新令牌，退出时服务端删除对应会话并清除 Cookie。
-- **滥用控制与审计**：同一“登录标识（邮箱或管理员账号）+ IP”在 10 分钟内累计 5 次失败登录后暂停尝试；成功登录会重置失败计数。登录尝试在 `auth_events` 中以 `login_attempt` 原子占位（同键使用事务级 advisory lock，避免并发请求同时绕过限制），并记录登录成功、失败、限流拦截、注册、管理员预置与退出事件。默认仅信任 socket 对端地址；Vercel 或显式 `ZHIGOU_TRUST_PROXY=true` 时才采用 `X-Forwarded-For`。
-- **持久化边界**：连接数据库时账户持久保存；未连接数据库的 Serverless 实例使用临时内存账户，页面会显示“临时模式”提示；Serverless 可能把下一次请求路由到没有内存状态的实例，因此刷新或重启后普通账户会失效。预置管理员每次冷启动都会补回，因此 `admin` 可在每个实例登录，但其会话和账户信息仍是临时的。要在线上长期保存账号与会话，请为部署配置 PostgreSQL（见“生产部署”）。
+- **滥用控制与审计**：同一“登录标识（邮箱或管理员账号）+ IP”在 10 分钟内累计 5 次失败登录后暂停尝试；成功登录会重置失败计数。登录尝试在 `auth_events` 中以 `login_attempt` 原子占位（PostgreSQL 同键使用事务级 advisory lock，SQLite 桌面版使用 `BEGIN IMMEDIATE` 事务与 `busy_timeout`，避免并发请求同时绕过限制），并记录登录成功、失败、限流拦截、注册、管理员预置与退出事件。默认仅信任 socket 对端地址；Vercel 或显式 `ZHIGOU_TRUST_PROXY=true` 时才采用 `X-Forwarded-For`。
+- **持久化边界**：连接数据库时账户持久保存；桌面版使用本地 SQLite，账户、会话、对话与报告在重启后保留。网页版未连接数据库的 Serverless 实例使用临时内存账户，页面会显示“临时模式”提示；Serverless 可能把下一次请求路由到没有内存状态的实例，因此刷新或重启后普通账户会失效。预置管理员每次冷启动都会补回，因此 `admin` 可在每个实例登录，但其会话和账户信息仍是临时的。要在线上长期保存账号与会话，请为部署配置 PostgreSQL（见“生产部署”）。
 - **最近分析**：仍保存在浏览器 `localStorage`，登录后按账户 ID 隔离，不会上传到用户数据库；“账户”弹窗只展示账户本身与加入/最近登录时间。
 
 > [!NOTE]
@@ -263,22 +341,22 @@ flowchart LR
     H --> J[受约束的下一实验设计]
     I --> J
     J --> K[Markdown / DOCX 报告]
-    J --> L[(PostgreSQL 审计记录)]
+    J --> L[(PostgreSQL / SQLite 审计记录)]
 ```
 
 ### 运行时分层
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│  展示层：HTML + CSS + JavaScript 科研工作台                  │
+│  展示层：HTML + CSS + JavaScript 工作台（浏览器 / WebEngine） │
 ├──────────────────────────────────────────────────────────────┤
-│  接口层：本地 ThreadingHTTPServer / 生产 FastAPI              │
+│  接口层：本地 ThreadingHTTPServer / FastAPI（桌面内置 Uvicorn）│
 ├──────────────────────────────────────────────────────────────┤
 │  决策层：科学约束 → 统计证据 → 稳定性 → 开放集 → 实验设计    │
 ├──────────────────────────────────────────────────────────────┤
 │  模型层：机制模型、符号回归、异常归因、可行域投影            │
 ├──────────────────────────────────────────────────────────────┤
-│  基础设施：PostgreSQL、DOCX、可选 DeepSeek、Vercel            │
+│  基础设施：PostgreSQL / SQLite、DOCX、DeepSeek、Vercel / 桌面 │
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -309,7 +387,8 @@ flowchart LR
 
 | 技术 | 版本/要求 | 用途 |
 | --- | --- | --- |
-| PostgreSQL | 生产持久化推荐 | 对话、分析结果和报告审计记录 |
+| PostgreSQL | 生产持久化推荐（网页版） | 对话、分析结果和报告审计记录 |
+| SQLite | Python 标准库 `sqlite3` | 桌面版本地持久化：账户、会话、认证事件、对话、分析与报告 |
 | Psycopg 3 | `>= 3.2` | PostgreSQL 驱动与 JSONB 数据访问 |
 | pg0-embedded | `>= 0.15.1` | 本地演示的内嵌 PostgreSQL |
 | python-docx | `>= 1.1` | DOCX 科研报告生成 |
@@ -326,6 +405,16 @@ flowchart LR
 | `pyproject.toml` / Setuptools | Python 包元数据、依赖和可编辑安装 |
 | Git | 源码版本管理与审计 |
 
+### 桌面端打包与发布
+
+| 技术 | 版本/要求 | 用途 |
+| --- | --- | --- |
+| PySide6（Qt WebEngine） | `6.12.1` | 原生窗口、Chromium 内核、菜单、下载对话框与外部链接 |
+| SQLite | Python 内置 `sqlite3` | 桌面版本地数据库（WAL、`BEGIN IMMEDIATE` 原子限流占位） |
+| PyInstaller | `6.22.3` | Windows onedir 打包（过滤 DevTools 调试资源，缩小体积） |
+| Inno Setup | `6.x` | 简体中文安装向导、开始菜单/桌面快捷方式与卸载 |
+| GitHub Actions | `.github/workflows/desktop-release.yml` | `v*` 标签触发构建、打包烟雾测试与 GitHub Release 发布 |
+
 > [!NOTE]
 > 当前核心数值流程刻意保持轻量，不依赖 NumPy、SciPy 或 scikit-learn。若未来引入大规模矩阵计算或更复杂优化器，应同步补充基准测试、数值容差和依赖治理策略。
 
@@ -337,6 +426,16 @@ SCIG/
 ├─ app.py                   # 本地 HTTP 服务与内嵌数据库运行时
 ├─ backend/
 │  └─ server.py             # FastAPI / Vercel 生产入口
+├─ desktop/
+│  ├─ main.py               # Qt WebEngine 原生窗口、本地服务启动、菜单与烟雾自检
+│  ├─ backend.py            # 桌面运行时组合（SQLite + AuthService + 可选 DeepSeek）
+│  ├─ scig.spec             # PyInstaller 打包配置
+│  ├─ installer.iss         # Inno Setup 安装包脚本
+│  ├─ version_info.txt      # Windows 文件版本信息
+│  ├─ README.txt            # 随包分发的用户说明
+│  ├─ release-notes.md      # Release 说明模板
+│  ├─ assets/app.ico        # 应用图标
+│  └─ installer-languages/  # Inno Setup 简体中文语言文件
 ├─ zhi_engine/
 │  ├─ analysis.py           # 数据标准化、物理约束、模型拟合与总流程
 │  ├─ decision.py           # 证据门控、Bootstrap、开放集与实验设计
@@ -348,6 +447,7 @@ SCIG/
 │  ├─ store.py              # PostgreSQL 数据访问与记录持久化
 │  ├─ auth.py               # scrypt 密码、会话令牌、Cookie 与认证服务
 │  ├─ user_store.py         # 用户、会话与登录审计表；无数据库时的临时实现
+│  ├─ sqlite_store.py       # 桌面版 SQLite 数据访问（对话/分析/报告/用户/会话/审计）
 │  ├─ runtime_config.py     # 数据库地址、Cookie 与运行配置解析
 │  └─ deepseek_client.py    # 可选 DeepSeek 对话适配器
 ├─ static/
@@ -356,13 +456,18 @@ SCIG/
 │  ├─ theme.css             # 封面、3D 徽章、极光 / 毛玻璃 / 流光 / 融合等质感交互
 │  ├─ app.js                # 前端交互、主题与封面、SVG 图表、导入、报告与助手抽屉
 │  └─ assets/               # 标志、透明徽章（logo-badge.webp）与静态资源
-├─ tests/                   # 自动化测试
+├─ tests/                   # 自动化测试（含 test_sqlite_store.py）
+├─ .github/workflows/       # desktop-release.yml：Windows 打包与 GitHub Release
+├─ requirements-desktop.txt # 桌面端构建依赖
 ├─ .env.production.example  # 生产环境变量模板
 ├─ pyproject.toml           # 包与依赖配置
 └─ vercel.json              # Vercel 路由与运行时配置
 ```
 
 ## 快速开始
+
+> [!TIP]
+> 如果只想直接使用桌面版，无需按以下步骤安装 Python：前往 [GitHub Releases](https://github.com/Rose-ZG/SCIG_V2.0/releases) 下载 Windows 安装包或便携包即可，详见 [Windows 桌面离线版](#windows-桌面离线版)。
 
 ### 1. 环境要求
 
@@ -418,7 +523,7 @@ python main.py
 python -m unittest discover -s tests -v
 ```
 
-预期结果：58 项测试全部通过。测试覆盖：
+预期结果：61 项测试全部通过。测试覆盖：
 
 - 单位归一化、原始值保留与追溯字段；
 - 三道证据门控、Bootstrap 稳定性和开放集拒答；
@@ -426,6 +531,7 @@ python -m unittest discover -s tests -v
 - 案例目录、分类计数、单案例查询与 `validate_scenarios()` / `get_scenario()` 契约；
 - 账户注册、自动登录、重复邮箱、错误密码、JSON Content-Type 限制、Cookie 属性、会话恢复、退出失效、会话过期、失败登录并发原子限流与成功重置，以及 scrypt 密码摘要和会话令牌哈希存储；
 - 预置管理员在内存与 FastAPI 临时模式下的初始化、按用户名/邮箱登录、角色与用户名返回、重复初始化幂等、环境变量覆盖密码滚动，以及管理员种子配置解析；
+- 桌面版 SQLite 持久化：桌面运行时组合（`desktop` 模式 / `sqlite` 模式 / 无 DeepSeek）、管理员预置与用户名登录、普通账户注册与会话跨实例读取、对话/分析/报告记录落库、并发登录限流原子占位与成功重置；
 - 数据库连接变量优先级与托管别名、非 Postgres 连接拒绝、Cookie `Secure` 默认值与显式覆盖/空值回退、代理 IP 信任策略与会话有效期解析；
 - 本地研究助手对拒答、下一步实验与异常问题的证据约束回答；
 - 研究解读的本地兜底、DeepSeek JSON 解析、摘要内容、缓存与调用失败降级；
@@ -681,6 +787,7 @@ curl -i -c admin-cookies.txt -X POST http://127.0.0.1:8000/api/auth/login \
 | 模式 | 启动入口 | 数据库 | DeepSeek | 适用场景 |
 | --- | --- | --- | --- | --- |
 | 本地演示 | `python main.py` | 默认内嵌 PostgreSQL（账号持久保存） | 可选，本地规则可兜底 | 开发、演示、离线验证 |
+| Windows 桌面版 | `SCIG.exe`（内置 Uvicorn） | 本地 SQLite（`%APPDATA%\SCIG\ZhigouEngine\scig.sqlite3`） | 可选，本地规则可兜底 | 单机离线使用、交付演示 |
 | 自托管 ASGI | `uvicorn backend.server:app` | 外部 PostgreSQL 或临时会话/临时账户 | 生产默认必需 | 内网服务、容器平台 |
 | Vercel | `backend.server:app` | 外部 PostgreSQL 或临时会话/临时账户 | 生产默认必需 | Serverless Web 部署 |
 
@@ -756,6 +863,7 @@ python main.py
 | 案例库测试 | 33 组案例契约、分类计数、温区/安全约束、新案例证据状态、模型家族多样性、来源字段与不确定度 |
 | 目录与查询测试 | `scenario_catalog()`、`validate_scenarios()`、`get_scenario()` 与未知 ID |
 | 账户与安全测试 | scrypt 加盐摘要、密码强度、邮箱/用户名与称呼校验、预置管理员登录、管理员密码覆盖、角色返回、会话令牌哈希、Cookie 属性、注册自动登录、重复邮箱、错误凭据、登录失败并发原子限流与成功重置、过期会话、退出失效与审计事件 |
+| 桌面持久化测试 | SQLite 账户/会话/管理员跨实例持久化、对话/分析/报告记录读写、并发登录限流原子占位、桌面运行时组合与离线（无 DeepSeek）模式 |
 | 问答测试 | 拒答、开放集、下一步实验、公式与物理约束问题的证据约束回答 |
 | 研究解读测试 | 本地兜底、摘要最小化、DeepSeek JSON 解析、缓存命中与调用失败降级 |
 | 接口冒烟测试 | 本地 HTTP 的 Health、Bootstrap、Analyze、Interpret、`/api/auth/*`、`/api/scenarios` 与 `/api/scenarios/{id}`（含 404）；FastAPI 能力一致性与 DOCX 响应 |
@@ -797,6 +905,8 @@ python -m unittest discover -s tests -v
 12. 未连接数据库时，API 与界面都会明确标记“临时模式”，不把内存账户伪装成持久数据。
 13. 登录、注册与退出只接受 JSON 请求，跨站简单表单无法触发；登录限流使用事务级锁原子占位。仅 Vercel 或显式配置 `ZHIGOU_TRUST_PROXY=true` 时才信任 `X-Forwarded-For`。
 14. 管理员初始密码以 scrypt 摘要形式预置，可通过 `ZHIGOU_ADMIN_PASSWORD` 在启动时轮换；管理员角色当前不授予额外后台接口，但仍应在公开部署前覆盖弱初始密码。
+15. 桌面版只监听 `127.0.0.1` 的随机端口；WebEngine 主窗口把导航限制在本地工作台，外部 `http/https` 链接交给系统默认浏览器，不创建新窗口。
+16. 桌面版的 SQLite 数据库与 WebEngine 配置文件仅保存在当前用户的数据目录；发布页提供 `SHA256SUMS.txt` 供校验安装包与便携包。
 
 ### 使用方必须补充的控制
 
@@ -816,6 +926,8 @@ python -m unittest discover -s tests -v
 - 知识图谱当前用于结果组织，尚未接入经过审校的文献证据库和引用系统；
 - 账户系统当前覆盖邮箱注册、邮箱/用户名登录、预置管理员、会话与登录审计；尚未提供邮箱验证、密码找回、多因素认证、第三方登录、账户注销接口与细粒度角色权限，管理员目前没有独立管理后台，工作台分析流程本身不按账户隔离；注册接口尚未单独设置 IP 级配额，重复邮箱会明确返回 `409`，生产使用应叠加边缘限流与验证码/验证邮件；
 - 管理员初始密码 `092421` 是按要求预置的弱密码且已在文档中公开，仅适合内部演示；正式上线前必须用 `ZHIGOU_ADMIN_PASSWORD` 覆盖（启动时自动更新摘要），并限制访问入口；
+- 桌面版目前仅提供 Windows x64 构建，未进行商业代码签名，也尚未内置自动更新、单实例锁、系统托盘或 macOS/Linux 构建；DeepSeek 仍通过系统环境变量配置，桌面内暂无设置页；
+- 桌面版本地 SQLite 数据库与 WebEngine 配置未加密，设备多人共用时应依赖 Windows 账户隔离并保护 `%APPDATA%\SCIG\ZhigouEngine\` 数据目录；
 - 尚未内置多租户、任务队列、分布式追踪、全站级限流和模型插件注册；现有登录限流按“登录标识 + IP”计数，不能替代边缘/WAF 限流；
 - `auth_events` 当前不自动归档或清理（过期会话在登录/注册时清理），生产部署应补充事件表保留策略、归档任务和监控；
 - 当前自动化测试聚焦功能正确性，仍需增加负载、并发、故障注入、数据库迁移和端到端浏览器测试；
@@ -827,6 +939,24 @@ python -m unittest discover -s tests -v
 <summary><strong>为什么启动 FastAPI 后分析接口提示数据库未配置？</strong></summary>
 
 `backend.server:app` 默认按生产入口运行。未配置 `ZHIGOU_DATABASE_URL` 或受支持的 Postgres 托管变量时，会降级为临时会话与临时账户模式；若设置了 `ZHIGOU_REQUIRE_EXTERNAL_DB=true`，则缺少数据库会直接阻止启动。仅做本地体验时，请使用 `python main.py` 启动内嵌数据库模式。
+</details>
+
+<details>
+<summary><strong>桌面版需要安装 Python 或 PostgreSQL 吗？数据存在哪里？</strong></summary>
+
+不需要。Windows 桌面版已内置 Python 运行时、FastAPI 本地服务、证据分析引擎与前端界面，双击安装包或解压便携包即可使用。账户、会话、对话、分析记录与报告保存在本机 `%APPDATA%\SCIG\ZhigouEngine\scig.sqlite3`；备份该目录即可保留数据，删除后管理员会在下次启动时重新预置。只有从源码自行构建桌面版或运行网页版时才需要安装 Python 与构建依赖。
+</details>
+
+<details>
+<summary><strong>桌面版启动时提示“未知发布者”或被杀毒软件拦截怎么办？</strong></summary>
+
+当前安装包与可执行文件未进行商业代码签名，Windows SmartScreen 可能因此提示“未知发布者”。请从 [GitHub Releases](https://github.com/Rose-ZG/SCIG_V2.0/releases) 下载，并用 `SHA256SUMS.txt` 核对文件哈希后再决定是否运行；企业环境可将应用加入内部白名单或自行签名分发。
+</details>
+
+<details>
+<summary><strong>桌面版如何更换管理员密码？</strong></summary>
+
+启动前在系统环境变量中设置 `ZHIGOU_ADMIN_PASSWORD` 为强密码，再启动桌面程序。程序启动时会为已存在的管理员计算新的 scrypt 摘要并更新密码；不设置时继续使用内置初始密码 `092421`。该方式同样适用于网页版部署。
 </details>
 
 <details>

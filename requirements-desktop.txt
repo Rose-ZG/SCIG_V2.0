@@ -1,0 +1,7 @@
+# Dependencies for building the Windows desktop application.
+# End users only need the packaged installer or portable ZIP; Python is not required.
+fastapi==0.170.1
+uvicorn==0.58.0
+python-docx==1.2.0
+PySide6==6.12.1
+pyinstaller==6.22.3
