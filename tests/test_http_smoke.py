@@ -5,6 +5,7 @@ import asyncio
 import os
 import threading
 import unittest
+import urllib.error
 import urllib.request
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -75,7 +76,7 @@ class HttpSmokeTests(unittest.TestCase):
         self.assertEqual(payload["deployment_mode"], "test")
         self.assertIn("hypothesis_ranking", payload)
         scenarios = payload["demo_scenarios"]
-        self.assertEqual(len(scenarios), 13)
+        self.assertEqual(len(scenarios), 33)
         self.assertEqual(
             {scenario["id"] for scenario in scenarios if scenario.get("quick")},
             {"evidence-gap", "evidence-closed", "anomaly-review"},
@@ -84,8 +85,45 @@ class HttpSmokeTests(unittest.TestCase):
             {
                 "thermoelectric-anneal",
                 "thermoelectric-selenization",
+                "half-heusler-anneal",
+                "snse-sintering",
+                "bi2te3-zone-melting",
             }.issubset({scenario["id"] for scenario in scenarios})
         )
+        case_library = payload["case_library"]
+        self.assertEqual(case_library["total"], 33)
+        self.assertEqual(case_library["library"], 30)
+        self.assertEqual(len(case_library["categories"]), 8)
+
+    def test_scenarios_catalog_and_detail_endpoints(self) -> None:
+        with urllib.request.urlopen(f"{self.base_url}/api/scenarios", timeout=10) as response:
+            catalog = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(catalog["total"], 33)
+        self.assertEqual(catalog["quick"], 3)
+        self.assertEqual(catalog["library"], 30)
+        self.assertEqual(
+            {item["name"]: item["count"] for item in catalog["categories"]},
+            {
+                "核心演示": 3,
+                "化学催化": 5,
+                "化学工艺": 3,
+                "材料合成": 7,
+                "热电材料": 5,
+                "能源材料": 6,
+                "环境化学": 2,
+                "高分子材料": 2,
+            },
+        )
+        self.assertNotIn("dataset", catalog["scenarios"][0])
+        with urllib.request.urlopen(f"{self.base_url}/api/scenarios/sulfide-electrolyte", timeout=10) as response:
+            detail = json.loads(response.read().decode("utf-8"))
+        self.assertEqual(detail["id"], "sulfide-electrolyte")
+        self.assertEqual(detail["category"], "能源材料")
+        self.assertEqual(len(detail["dataset"]["data"]), 11)
+        self.assertIn("uncertainty", detail["dataset"]["data"][0])
+        with self.assertRaises(urllib.error.HTTPError) as context:
+            urllib.request.urlopen(f"{self.base_url}/api/scenarios/not-a-case", timeout=10)
+        self.assertEqual(context.exception.code, 404)
 
     def test_health_endpoint(self) -> None:
         with urllib.request.urlopen(f"{self.base_url}/api/health", timeout=10) as response:
@@ -141,7 +179,17 @@ class HttpSmokeTests(unittest.TestCase):
         self.assertIn("evidence_gates", payload)
         self.assertIn("open_set_decision", payload)
         self.assertIn("experiment_design", payload)
-        self.assertEqual(len(payload["demo_scenarios"]), 13)
+        self.assertEqual(len(payload["demo_scenarios"]), 33)
+        self.assertEqual(payload["case_library"]["total"], 33)
+        self.assertEqual(payload["case_library"]["library"], 30)
+
+    def test_fastapi_scenario_catalog_and_detail(self) -> None:
+        catalog = json.loads(asyncio.run(fastapi_server.scenarios()).body.decode("utf-8"))
+        self.assertEqual(catalog["total"], 33)
+        self.assertEqual(catalog["categories"][0]["name"], "核心演示")
+        detail = json.loads(asyncio.run(fastapi_server.scenario("bi2te3-zone-melting")).body.decode("utf-8"))
+        self.assertEqual(detail["title"], "Bi₂Te₃ 晶体 · 区熔退火")
+        self.assertEqual(len(detail["dataset"]["data"]), 11)
 
     def test_fastapi_analysis_works_without_external_database(self) -> None:
         dataset = {
@@ -271,6 +319,8 @@ class HttpSmokeTests(unittest.TestCase):
             'id="copyFormulaBtn"',
             'id="recentWindow"',
             'class="sidebar-meta-row"',
+            'id="libraryFilters"',
+            'id="libraryLead"',
             'id="engineStatusDetail" class="sr-only"',
         ):
             self.assertIn(marker, html)

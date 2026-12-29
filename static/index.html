@@ -20,8 +20,8 @@
       } catch (error) {}
     })();
   </script>
-  <link rel="stylesheet" href="/styles.css?v=20261229a" />
-  <link rel="stylesheet" href="/theme.css?v=20261229a" />
+  <link rel="stylesheet" href="/styles.css?v=20261229c" />
+  <link rel="stylesheet" href="/theme.css?v=20261229c" />
 </head>
 <body class="cover-active">
   <a class="skip-link" href="#mainContent">跳到主要内容</a>
@@ -66,7 +66,7 @@
       <div class="cover-meta">
         <span class="cover-issue">SCIG · 科研决策工作台</span>
         <span class="cover-meta-rule" aria-hidden="true"></span>
-        <span>封面 / VOL. 0.6 — 2026</span>
+        <span>封面 / VOL. 0.7 — 2026</span>
       </div>
       <button class="cover-skip" id="coverSkipBtn" type="button"><span id="coverSkipLabel">跳过封面</span></button>
     </header>
@@ -88,7 +88,7 @@
             <span>进入工作台</span>
             <span class="btn-arrow" aria-hidden="true">→</span>
           </button>
-          <button class="cover-link" id="coverLibraryBtn" type="button">浏览 13 组实验数据</button>
+          <button class="cover-link" id="coverLibraryBtn" type="button">浏览 33 组实验数据</button>
         </div>
         <ul class="cover-capabilities" aria-label="核心能力">
           <li>机制拟合与物理可行性检查</li>
@@ -145,7 +145,7 @@
         <i class="pulse-dot" id="coverPulseDot"></i>
         <span id="coverEngineStatus">正在连接分析引擎…</span>
       </div>
-      <div class="cover-edition" id="coverEdition">SCIG v0.6.1 · 合成演示数据 · 13 组案例</div>
+      <div class="cover-edition" id="coverEdition">SCIG v0.7.0 · 合成演示数据 · 33 组案例</div>
     </footer>
   </section>
 
@@ -706,7 +706,7 @@
       <header class="dialog-head">
         <div>
           <p class="eyebrow">数据案例库</p>
-          <h2 id="libraryDialogTitle">化学与材料实验数据</h2>
+          <h2 id="libraryDialogTitle">化学、材料与能源实验数据</h2>
         </div>
         <div class="dialog-head-actions">
           <span class="soft-tag tone-green"><i class="status-dot"></i>全部实时计算</span>
@@ -716,7 +716,8 @@
         </div>
       </header>
       <div class="dialog-body library-dialog-body">
-        <p class="dialog-lead">三组核心演示之外，再载入十组化学、材料、热电与能源领域实验数据。每张卡片都对应一组温度—转化率（或相转化率）记录，点击后进入同一套证据链。</p>
+        <p class="dialog-lead" id="libraryLead">三组核心演示之外，另有三十组化学、材料、热电、能源、环境与高分子实验数据。按领域筛选，点击卡片进入同一套证据链。</p>
+        <div class="library-filters" id="libraryFilters" role="group" aria-label="按领域筛选案例"></div>
         <div class="library-grid" id="libraryGrid"></div>
       </div>
       <footer class="dialog-foot">
@@ -729,6 +730,6 @@
   </dialog>
 
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
-  <script src="/app.js?v=20261229a"></script>
+  <script src="/app.js?v=20261229c"></script>
 </body>
 </html>

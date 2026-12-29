@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 
 from zhi_engine.analysis import analyze_dataset
-from zhi_engine.scenarios import demo_scenarios
+from zhi_engine.scenarios import demo_scenarios, get_scenario, scenario_catalog, validate_scenarios
 
 
 class DemoScenarioTests(unittest.TestCase):
@@ -28,8 +28,29 @@ class DemoScenarioTests(unittest.TestCase):
             "thermoelectric-selenization",
             "solid-electrolyte-sintering",
             "lithium-cathode-calcination",
+            "ammonia-synthesis",
+            "methane-dry-reforming",
+            "cinnamaldehyde-hydrogenation",
+            "dimethyl-carbonate",
+            "nitrobenzene-hydrogenation",
+            "tio2-sol-gel",
+            "spinel-calcination",
+            "mof-post-synthetic",
+            "carbon-dots-hydrothermal",
+            "half-heusler-anneal",
+            "snse-sintering",
+            "bi2te3-zone-melting",
+            "silicon-carbon-anode",
+            "sodium-cathode",
+            "sulfide-electrolyte",
+            "perovskite-solar",
+            "fenton-phenol",
+            "voc-catalytic-oxidation",
+            "epoxy-curing",
+            "pla-depolymerization",
         }
-        self.assertEqual(len(self.scenarios), 13)
+        self.assertEqual(len(self.scenarios), 33)
+        self.assertEqual(len(library_ids), 30)
         self.assertEqual(set(self.scenarios), quick_ids | library_ids)
         self.assertEqual(
             {scenario_id for scenario_id, scenario in self.scenarios.items() if scenario.get("quick")},
@@ -57,11 +78,21 @@ class DemoScenarioTests(unittest.TestCase):
             for scenario in self.scenarios.values()
             if scenario.get("category") == "热电材料"
         ]
-        self.assertEqual(len(thermoelectric), 2)
+        self.assertEqual(len(thermoelectric), 5)
         self.assertTrue(any("热电晶体" in scenario["title"] for scenario in thermoelectric))
         self.assertEqual(
             {scenario["category"] for scenario in self.scenarios.values()},
-            {"核心演示", "化学催化", "化学工艺", "材料合成", "热电材料", "能源材料"},
+            {"核心演示", "化学催化", "化学工艺", "材料合成", "热电材料", "能源材料", "环境化学", "高分子材料"},
+        )
+        self.assertEqual(
+            {scenario["id"] for scenario in thermoelectric},
+            {
+                "thermoelectric-anneal",
+                "thermoelectric-selenization",
+                "half-heusler-anneal",
+                "snse-sintering",
+                "bi2te3-zone-melting",
+            },
         )
         thermoelectric_anneal = next(
             scenario for scenario in thermoelectric if scenario["id"] == "thermoelectric-anneal"
@@ -71,6 +102,89 @@ class DemoScenarioTests(unittest.TestCase):
         self.assertIn("instrument", sample)
         self.assertIn("uncertainty", sample)
         self.assertIn("source", sample)
+
+    def test_catalog_validation_and_lookup_contract(self) -> None:
+        validate_scenarios()
+        catalog = scenario_catalog()
+        self.assertEqual(catalog["total"], 33)
+        self.assertEqual(catalog["quick"], 3)
+        self.assertEqual(catalog["library"], 30)
+        self.assertEqual(catalog["featured"], "evidence-gap")
+        self.assertEqual(
+            {item["name"]: item["count"] for item in catalog["categories"]},
+            {
+                "核心演示": 3,
+                "化学催化": 5,
+                "化学工艺": 3,
+                "材料合成": 7,
+                "热电材料": 5,
+                "能源材料": 6,
+                "环境化学": 2,
+                "高分子材料": 2,
+            },
+        )
+        self.assertEqual(len(catalog["scenarios"]), 33)
+        first = catalog["scenarios"][0]
+        self.assertEqual(first["id"], "evidence-gap")
+        self.assertNotIn("dataset", first)
+        self.assertEqual(first["sample_count"], 12)
+        self.assertIn("temperature_range_c", first)
+        self.assertEqual(get_scenario("sulfide-electrolyte")["title"], "硫化物电解质 · 退火晶化")
+        self.assertIsNone(get_scenario("does-not-exist"))
+
+    def test_library_rows_keep_provenance_and_uncertainty_metadata(self) -> None:
+        provenance_fields = ("batch", "sample_id", "instrument", "operator", "source")
+        for scenario in self.scenarios.values():
+            if scenario.get("quick"):
+                continue
+            for row in scenario["dataset"]["data"]:
+                for field in provenance_fields:
+                    self.assertTrue(str(row.get(field, "")).strip(), f"{scenario['id']} row missing {field}")
+        thermoelectric_ids = ("thermoelectric-anneal", "thermoelectric-selenization", "half-heusler-anneal", "snse-sintering", "bi2te3-zone-melting")
+        for scenario_id in thermoelectric_ids:
+            rows = self.scenarios[scenario_id]["dataset"]["data"]
+            self.assertTrue(all("uncertainty" in row for row in rows), scenario_id)
+        self.assertEqual(
+            {scenario["category"] for scenario in self.scenarios.values() if scenario["category"] in {"环境化学", "高分子材料"}},
+            {"环境化学", "高分子材料"},
+        )
+
+    def test_new_library_mix_covers_closed_gap_and_review_states(self) -> None:
+        new_ids = (
+            "ammonia-synthesis",
+            "methane-dry-reforming",
+            "cinnamaldehyde-hydrogenation",
+            "dimethyl-carbonate",
+            "nitrobenzene-hydrogenation",
+            "tio2-sol-gel",
+            "spinel-calcination",
+            "mof-post-synthetic",
+            "carbon-dots-hydrothermal",
+            "half-heusler-anneal",
+            "snse-sintering",
+            "bi2te3-zone-melting",
+            "silicon-carbon-anode",
+            "sodium-cathode",
+            "sulfide-electrolyte",
+            "perovskite-solar",
+            "fenton-phenol",
+            "voc-catalytic-oxidation",
+            "epoxy-curing",
+            "pla-depolymerization",
+        )
+        self.assertEqual(len(new_ids), 20)
+        closed_ids = [scenario_id for scenario_id in new_ids if not self.results[scenario_id]["summary"]["abstained"]]
+        review_ids = [
+            scenario_id
+            for scenario_id in new_ids
+            if any(item["severity"] == "high" for item in self.results[scenario_id]["anomalies"])
+        ]
+        self.assertGreaterEqual(len(closed_ids), 5)
+        self.assertGreaterEqual(len(review_ids), 4)
+        self.assertTrue(any("symbolic" in self.results[scenario_id]["recommended_model"]["key"] for scenario_id in new_ids))
+        self.assertTrue(any(self.results[scenario_id]["recommended_model"]["key"] == "power" for scenario_id in new_ids))
+        families = {self.results[scenario_id]["recommended_model"]["key"].split("_")[0] for scenario_id in new_ids}
+        self.assertGreaterEqual(len(families), 3)
 
     def test_all_library_cases_return_usable_decision_outputs(self) -> None:
         for scenario_id, scenario in self.scenarios.items():

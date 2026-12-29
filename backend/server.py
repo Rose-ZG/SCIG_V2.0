@@ -21,7 +21,7 @@ from zhi_engine.chat import compose_answer, infer_intent
 from zhi_engine.deepseek_client import DeepSeekAPIError, DeepSeekSettings, generate_deepseek_answer, load_deepseek_settings
 from zhi_engine.interpretation import interpret_result
 from zhi_engine.reporting import build_report_docx
-from zhi_engine.scenarios import demo_scenarios
+from zhi_engine.scenarios import demo_scenarios, get_scenario, scenario_catalog
 from zhi_engine.store import ConversationStore, EphemeralConversationStore
 
 
@@ -33,7 +33,7 @@ DATA = ROOT / "data"
 if os.environ.get("VERCEL"):
     os.environ.setdefault("ZHIGOU_ENV", "production")
 
-app = FastAPI(title="Zhigou Engine", version="0.6.1")
+app = FastAPI(title="Zhigou Engine", version="0.7.0")
 app.mount("/assets", StaticFiles(directory=ASSETS), name="assets")
 
 
@@ -227,15 +227,22 @@ def _demo_analysis() -> dict[str, Any]:
     return analyze_dataset(demo_dataset())
 
 
+@lru_cache(maxsize=1)
+def _demo_scenarios() -> list[dict[str, Any]]:
+    return demo_scenarios()
+
+
 def _bootstrap_payload(runtime: Runtime | None = None) -> dict[str, Any]:
     sample_result = _demo_analysis()
+    scenarios = _demo_scenarios()
     payload = {
         "deployment_mode": runtime.deployment_mode if runtime else _deployment_mode(),
         "database_mode": runtime.database_mode if runtime else "unconfigured",
         "llm_provider": runtime.deepseek.public_state() if runtime else load_deepseek_settings().public_state(mode="offline_demo"),
         "conversations": runtime.store.list_conversations() if runtime else [],
         "dataset": demo_dataset(),
-        "demo_scenarios": demo_scenarios(),
+        "demo_scenarios": scenarios,
+        "case_library": scenario_catalog(scenarios),
         "themes": [
             {"key": "dark", "name": "暗黑"},
             {"key": "light", "name": "白蓝"},
@@ -299,6 +306,19 @@ async def health() -> JSONResponse:
             "configuration_warning": runtime.configuration_warning,
         }
     )
+
+
+@app.get("/api/scenarios")
+async def scenarios() -> JSONResponse:
+    return JSONResponse(scenario_catalog(_demo_scenarios()))
+
+
+@app.get("/api/scenarios/{scenario_id}")
+async def scenario(scenario_id: str) -> JSONResponse:
+    item = get_scenario(scenario_id, _demo_scenarios())
+    if item is None:
+        raise HTTPException(status_code=404, detail={"error": "scenario not found"})
+    return JSONResponse(item)
 
 
 @app.get("/api/conversations/{conversation_id}")

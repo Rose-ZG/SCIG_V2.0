@@ -82,6 +82,8 @@
     prewarmPromises: new Map(),
     prewarmStarted: false,
     customMode: false,
+    libraryFilter: "all",
+    libraryCategories: [],
     currentTitle: "",
     currentDataset: null,
     currentSourceText: "",
@@ -106,7 +108,7 @@
     "coverEngineStatus", "coverPulseDot", "coverEdition", "badgeField", "engineBadge", "homeCoverBtn", "themeColorMeta",
     "sidebar", "sidebarCloseBtn", "sidebarScrim", "menuBtn", "mainContent", "topbar", "content", "projectName",
     "engineStatusTitle", "engineStatusDetail", "enginePulseDot", "engineChip",
-    "scenarioTabs", "openLibraryBtn", "libraryCount", "libraryDialog", "libraryGrid", "libraryFooterCount",
+    "scenarioTabs", "openLibraryBtn", "libraryCount", "libraryDialog", "libraryFilters", "libraryLead", "libraryGrid", "libraryFooterCount",
     "connectionBanner", "connectionBannerText", "retryConnectionBtn",
     "brief", "decisionBadge", "decisionBadgeText", "briefSceneLabel", "briefUpdatedAt",
     "briefTitle", "briefLead", "briefConfidenceInline", "briefRiskInline", "briefActionBtn",
@@ -557,6 +559,19 @@
       selectScenario(button.dataset.scenario);
     });
     on(el.openLibraryBtn, "click", openLibraryDialog);
+    on(el.libraryFilters, "click", (event) => {
+      const button = event.target.closest("[data-library-filter]");
+      if (!button) return;
+      const filter = button.dataset.libraryFilter || "all";
+      if (filter === state.libraryFilter) return;
+      state.libraryFilter = filter;
+      renderLibrary();
+      const nextButton = [...(el.libraryFilters?.querySelectorAll("[data-library-filter]") || [])]
+        .find((item) => item.dataset.libraryFilter === filter);
+      nextButton?.focus({ preventScroll: true });
+      const dialogBody = el.libraryFilters?.closest(".dialog-body");
+      if (dialogBody) dialogBody.scrollTop = 0;
+    });
     on(el.libraryGrid, "click", (event) => {
       const card = event.target.closest("[data-library-id]");
       if (!card || state.loading) return;
@@ -805,7 +820,15 @@
       focus: scenario.focus || "演示分析",
     }));
     if (el.coverLibraryBtn) el.coverLibraryBtn.textContent = `浏览 ${state.scenarios.length} 组实验数据`;
-    if (el.coverEdition) el.coverEdition.textContent = `SCIG v0.6.1 · 合成演示数据 · ${state.scenarios.length} 组案例`;
+    const categoryOrder = Array.isArray(data.case_library?.categories)
+      ? data.case_library.categories.map((item) => item?.name).filter(Boolean)
+      : [];
+    const derivedCategories = [...new Set(state.scenarios.map((scenario) => scenario.category || "实验数据"))];
+    state.libraryCategories = [
+      ...categoryOrder.filter((name) => derivedCategories.includes(name)),
+      ...derivedCategories.filter((name) => !categoryOrder.includes(name)),
+    ];
+    if (el.coverEdition) el.coverEdition.textContent = `SCIG v0.7.0 · 合成演示数据 · ${state.scenarios.length} 组案例`;
     renderScenarioTabs();
   }
 
@@ -1055,6 +1078,7 @@
   }
 
   function openLibraryDialog() {
+    state.libraryFilter = "all";
     renderLibrary();
     showDialog(el.libraryDialog);
   }
@@ -1062,13 +1086,46 @@
   function renderLibrary() {
     if (!el.libraryGrid) return;
     const currentId = state.pendingScenarioId || state.scenarioId;
-    if (el.libraryCount) el.libraryCount.textContent = String(state.scenarios.length);
-    if (el.libraryFooterCount) el.libraryFooterCount.textContent = String(state.scenarios.length);
-    if (!state.scenarios.length) {
+    const total = state.scenarios.length;
+    if (el.libraryCount) el.libraryCount.textContent = String(total);
+    if (el.libraryFooterCount) el.libraryFooterCount.textContent = String(total);
+    if (!total) {
+      if (el.libraryFilters) el.libraryFilters.innerHTML = "";
+      if (el.libraryLead) el.libraryLead.textContent = "连接分析引擎后会自动载入实验数据。";
       el.libraryGrid.innerHTML = `<div class="empty-state"><div><strong>案例库尚未就绪</strong>连接分析引擎后会自动载入实验数据。</div></div>`;
       return;
     }
-    el.libraryGrid.innerHTML = state.scenarios.map((scenario, index) => {
+    const knownCategories = state.libraryCategories || [];
+    const categories = [...new Set(state.scenarios.map((scenario) => scenario.category || "实验数据"))];
+    const orderedCategories = [
+      ...knownCategories.filter((name) => categories.includes(name)),
+      ...categories.filter((name) => !knownCategories.includes(name)),
+    ];
+    if (state.libraryFilter !== "all" && !orderedCategories.includes(state.libraryFilter)) {
+      state.libraryFilter = "all";
+    }
+    const libraryCount = state.scenarios.filter((scenario) => !scenario.quick).length;
+    if (el.libraryLead) {
+      el.libraryLead.textContent = `三组核心演示之外，另有 ${libraryCount} 组化学、材料、热电、能源、环境与高分子实验数据。按领域筛选，点击卡片进入同一套证据链。`;
+    }
+    if (el.libraryFilters) {
+      const filterButton = (id, label, count) => {
+        const active = state.libraryFilter === id;
+        return `<button class="library-filter ${active ? "is-active" : ""}" type="button" data-library-filter="${escapeHtml(id)}" aria-pressed="${active ? "true" : "false"}">${escapeHtml(label)}<span class="library-filter-count">${count}</span></button>`;
+      };
+      el.libraryFilters.innerHTML = [
+        filterButton("all", "全部", total),
+        ...orderedCategories.map((category) => filterButton(
+          category,
+          category,
+          state.scenarios.filter((scenario) => (scenario.category || "实验数据") === category).length,
+        )),
+      ].join("");
+    }
+    const visibleScenarios = state.libraryFilter === "all"
+      ? state.scenarios
+      : state.scenarios.filter((scenario) => (scenario.category || "实验数据") === state.libraryFilter);
+    el.libraryGrid.innerHTML = visibleScenarios.map((scenario, index) => {
       const rows = scenarioRows(scenario);
       const temperatures = rows.map((row) => Number(Array.isArray(row) ? row[0] : row.temperature)).filter(Number.isFinite);
       const range = temperatures.length
@@ -1081,7 +1138,7 @@
           ? '<span class="library-badge">核心演示</span>'
           : "";
       return `
-        <button class="library-card ${isCurrent ? "is-current" : ""}" type="button" data-library-id="${escapeHtml(scenario.id)}" data-tilt="4" style="--i:${index}" aria-current="${isCurrent ? "true" : "false"}" aria-label="${escapeHtml(`载入${scenario.title}，${rows.length} 个样本`)}">
+        <button class="library-card ${isCurrent ? "is-current" : ""}" type="button" data-library-id="${escapeHtml(scenario.id)}" data-tilt="4" style="--i:${Math.min(index, 8)}" aria-current="${isCurrent ? "true" : "false"}" aria-label="${escapeHtml(`载入${scenario.title}，${rows.length} 个样本`)}">
           <span class="library-card-head">
             <span class="library-category">${escapeHtml(scenario.category || "实验数据")}</span>
             ${badge}
@@ -2539,6 +2596,7 @@
   }
 
   function openGuide() {
+    const libraryCount = state.scenarios.filter((scenario) => !scenario.quick).length;
     openInfoDialog({
       kicker: "演示路线",
       title: "3 分钟演示路线",
@@ -2555,7 +2613,7 @@
           <button class="btn btn-primary" id="guideStartBtn" type="button"><span>从案例 01 开始</span><span class="btn-arrow" aria-hidden="true">→</span></button>
           <button class="btn btn-outline" type="button" data-close-dialog>进入工作台</button>
         </div>
-        <div class="info-note">切换顶部三个案例，可以用同一套界面展示“建议补证”“证据闭环”“异常复核”三种状态。顶部的“案例库”另外载入十组化学、材料、热电与能源实验数据，可用于现场切换不同领域。</div>`,
+        <div class="info-note">切换顶部三个案例，可以用同一套界面展示“建议补证”“证据闭环”“异常复核”三种状态。顶部的“案例库”另外载入 ${libraryCount} 组化学、材料、热电、能源、环境与高分子实验数据，可用于现场切换不同领域。</div>`,
     });
     const startButton = document.getElementById("guideStartBtn");
     if (startButton) {

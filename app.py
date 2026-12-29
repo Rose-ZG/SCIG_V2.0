@@ -10,7 +10,7 @@ from datetime import datetime
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 from backend.server import app
 from pg0 import Pg0
 
@@ -19,7 +19,7 @@ from zhi_engine.chat import compose_answer, infer_intent
 from zhi_engine.deepseek_client import DeepSeekAPIError, DeepSeekSettings, generate_deepseek_answer, load_deepseek_settings
 from zhi_engine.interpretation import interpret_result
 from zhi_engine.reporting import build_report_docx
-from zhi_engine.scenarios import demo_scenarios
+from zhi_engine.scenarios import demo_scenarios, get_scenario, scenario_catalog
 from zhi_engine.store import ConversationStore
 
 
@@ -236,6 +236,7 @@ class AppHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/bootstrap":
             sample_result = analyze_dataset(demo_dataset())
+            scenarios = demo_scenarios()
             self.send_json(
                 {
                     "deployment_mode": self.runtime.deployment_mode,
@@ -243,7 +244,8 @@ class AppHandler(BaseHTTPRequestHandler):
                     "llm_provider": self.runtime.deepseek.public_state(),
                     "conversations": self.store.list_conversations(),
                     "dataset": demo_dataset(),
-                    "demo_scenarios": demo_scenarios(),
+                    "demo_scenarios": scenarios,
+                    "case_library": scenario_catalog(scenarios),
                     "capabilities": [
                         {"icon": "scan", "title": "物理约束校验层", "detail": "检查边界、单调性、平滑性和参数可行性。"},
                         {"icon": "sparkles", "title": "LLM + 符号回归层", "detail": "智能引擎解析任务与先验，SR 算子用 + - * / 搜索显式拟合公式。"},
@@ -273,6 +275,19 @@ class AppHandler(BaseHTTPRequestHandler):
                     "audit": sample_result["audit"],
                 }
             )
+            return
+
+        if path == "/api/scenarios":
+            self.send_json(scenario_catalog())
+            return
+
+        if path.startswith("/api/scenarios/"):
+            scenario_id = unquote(path.removeprefix("/api/scenarios/")).strip("/")
+            scenario = get_scenario(scenario_id) if scenario_id else None
+            if scenario is None:
+                self.send_json({"error": "scenario not found"}, HTTPStatus.NOT_FOUND)
+            else:
+                self.send_json(scenario)
             return
 
         if path.startswith("/api/conversations/"):
