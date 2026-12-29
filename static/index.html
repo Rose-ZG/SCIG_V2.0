@@ -20,8 +20,8 @@
       } catch (error) {}
     })();
   </script>
-  <link rel="stylesheet" href="/styles.css?v=20261229h" />
-  <link rel="stylesheet" href="/theme.css?v=20261229h" />
+  <link rel="stylesheet" href="/styles.css?v=20261229i" />
+  <link rel="stylesheet" href="/theme.css?v=20261229i" />
 </head>
 <body class="cover-active">
   <a class="skip-link" href="#mainContent">跳到主要内容</a>
@@ -152,20 +152,29 @@
       </button>
 
       <nav class="side-nav" aria-label="页面章节">
-        <a class="side-link is-active" href="#brief" data-section-link="brief">
-          <span>决策简报</span>
+        <div class="side-nav-head">
+          <span>目录</span>
+        </div>
+        <a class="side-link is-active" href="#brief" data-section-link="brief" aria-current="location">
+          <span class="side-link-index" aria-hidden="true">01</span>
+          <span class="side-link-label">决策简报</span>
         </a>
         <a class="side-link" href="#evidence" data-section-link="evidence">
-          <span>论证路径</span>
+          <span class="side-link-index" aria-hidden="true">02</span>
+          <span class="side-link-label">论证路径</span>
         </a>
         <a class="side-link" href="#chartPanel" data-section-link="chartPanel">
-          <span>拟合与实验</span>
+          <span class="side-link-index" aria-hidden="true">03</span>
+          <span class="side-link-label">拟合与实验</span>
         </a>
         <a class="side-link" href="#details" data-section-link="details">
-          <span>证据与记录</span>
+          <span class="side-link-index" aria-hidden="true">04</span>
+          <span class="side-link-label">证据与记录</span>
         </a>
+        <span class="side-nav-divider" aria-hidden="true"></span>
         <button class="side-link as-button" id="guideBtn" type="button">
-          <span>演示路线</span>
+          <span class="side-link-label">演示路线</span>
+          <span class="side-link-arrow" aria-hidden="true">→</span>
         </button>
       </nav>
 
@@ -486,9 +495,6 @@
           </div>
         </section>
 
-        <footer class="page-footer">
-          <span>SCIG v0.9.0 · 合成演示数据，不构成真实实验结论</span>
-        </footer>
       </div>
     </main>
   </div>
@@ -806,6 +812,6 @@
   </dialog>
 
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
-  <script src="/app.js?v=20261229h"></script>
+  <script src="/app.js?v=20261229i"></script>
 </body>
 </html>

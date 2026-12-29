@@ -660,8 +660,29 @@ class HttpSmokeTests(unittest.TestCase):
             'class="block-subtitle"',
             'class="panel-subtitle"',
             'class="workspace-card"',
+            'class="page-footer"',
+            "合成演示数据，不构成真实实验结论",
         ):
             self.assertNotIn(marker, html)
+
+    def test_ui_sidebar_directory_navigation_and_active_state_contract(self) -> None:
+        with urllib.request.urlopen(f"{self.base_url}/", timeout=10) as response:
+            html = response.read().decode("utf-8")
+        with urllib.request.urlopen(f"{self.base_url}/app.js", timeout=10) as response:
+            script = response.read().decode("utf-8")
+        with urllib.request.urlopen(f"{self.base_url}/styles.css", timeout=10) as response:
+            styles = response.read().decode("utf-8")
+        self.assertIn('class="side-nav-head"', html)
+        self.assertIn('class="side-nav-divider"', html)
+        self.assertIn('aria-current="location"', html)
+        for index, section in enumerate(("brief", "evidence", "chartPanel", "details"), start=1):
+            self.assertIn(f'data-section-link="{section}"', html)
+            self.assertIn(f'aria-hidden="true">{index:02d}</span>', html)
+        self.assertIn("function setActiveSection", script)
+        self.assertIn("function scrollToSection", script)
+        self.assertIn("navPinned", script)
+        self.assertIn('setAttribute("aria-current", "location")', script)
+        self.assertIn(".side-link-index", styles)
 
     def test_theme_stylesheet_defines_materials_motion_and_reduced_motion(self) -> None:
         with urllib.request.urlopen(f"{self.base_url}/styles.css", timeout=10) as response:

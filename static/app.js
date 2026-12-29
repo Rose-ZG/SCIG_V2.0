@@ -155,6 +155,11 @@
   ];
 
   let scrollSpyFrame = null;
+  let navLockUntil = 0;
+  let navLockTimer = 0;
+  let navPinned = null;
+  const SECTION_IDS = ["brief", "evidence", "chartPanel", "details"];
+  const SECTION_ALIASES = { experimentPanel: "chartPanel" };
   let resizeFrame = null;
   let currentTheme = "paper";
   let authReadyPromise = null;
@@ -556,11 +561,16 @@
     });
     document.querySelectorAll("[data-section-link]").forEach((link) => {
       link.addEventListener("click", (event) => {
-        if (link.dataset.sectionLink === "brief") {
-          event.preventDefault();
-          scrollToTop();
-        }
+        event.preventDefault();
+        const id = link.dataset.sectionLink;
         closeNav();
+        if (!SECTION_IDS.includes(id)) return;
+        scrollToSection(id);
+        if (id === "brief") {
+          window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+        } else {
+          window.history.replaceState(null, "", `#${id}`);
+        }
       });
     });
     on(el.mainContent, "scroll", scheduleScrollSpy, { passive: true });
@@ -777,6 +787,7 @@
         positionDetailsIndicator();
         updateThemeIndicators(false);
         updateRecentWindow();
+        updateSectionSpy();
       });
     });
   }
@@ -3802,17 +3813,76 @@
     if (el.sidebarScrim) el.sidebarScrim.tabIndex = -1;
   }
 
+  function navSectionFor(id) {
+    if (SECTION_IDS.includes(id)) return id;
+    return SECTION_ALIASES[id] || null;
+  }
+
+  function setActiveSection(id) {
+    if (!SECTION_IDS.includes(id)) return;
+    document.querySelectorAll("[data-section-link]").forEach((link) => {
+      const active = link.dataset.sectionLink === id;
+      link.classList.toggle("is-active", active);
+      if (active) {
+        link.setAttribute("aria-current", "location");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+  }
+
+  function scrollTargetTop(target) {
+    const main = el.mainContent;
+    if (!main) return 0;
+    const offset =
+      Number.parseFloat(window.getComputedStyle(target).scrollMarginTop) ||
+      (el.topbar?.offsetHeight || 64) + 20;
+    const top =
+      main.scrollTop + target.getBoundingClientRect().top - main.getBoundingClientRect().top - offset;
+    const maxScroll = Math.max(0, main.scrollHeight - main.clientHeight);
+    return Math.max(0, Math.min(Math.round(top), maxScroll));
+  }
+
+  function beginNavLock(delay = 900) {
+    navLockUntil = window.performance.now() + delay;
+    window.clearTimeout(navLockTimer);
+    navLockTimer = window.setTimeout(
+      () => {
+        navLockUntil = 0;
+        updateSectionSpy();
+      },
+      delay + 80,
+    );
+  }
+
   function scrollToSection(id) {
+    const main = el.mainContent;
     const target = document.getElementById(id);
-    if (!target) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    if (!main || !target) return;
+    const reduced = prefersReducedMotion();
+    const navId = navSectionFor(id);
+    const top = id === "brief" ? 0 : scrollTargetTop(target);
+    if (navId) {
+      setActiveSection(navId);
+      navPinned = { id: navId, top };
+    } else {
+      navPinned = null;
+    }
+    beginNavLock(reduced ? 120 : 900);
+    main.scrollTo({ top, behavior: reduced ? "auto" : "smooth" });
   }
 
   function scrollToTop() {
-    if (!el.mainContent) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.mainContent.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    const main = el.mainContent;
+    if (!main) return;
+    const reduced = prefersReducedMotion();
+    setActiveSection("brief");
+    navPinned = { id: "brief", top: 0 };
+    beginNavLock(reduced ? 120 : 900);
+    main.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    if (window.location.hash) {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    }
   }
 
   function prefersReducedMotion() {
@@ -3848,16 +3918,29 @@
   }
 
   function updateSectionSpy() {
-    const ids = ["brief", "evidence", "chartPanel", "details"];
-    const threshold = (el.mainContent?.getBoundingClientRect().top || 0) + (el.topbar?.offsetHeight || 64) + 86;
-    let active = ids[0];
-    ids.forEach((id) => {
+    const main = el.mainContent;
+    if (!main) return;
+    if (window.performance.now() < navLockUntil) return;
+    if (navPinned) {
+      if (Math.abs(main.scrollTop - navPinned.top) <= 2) {
+        setActiveSection(navPinned.id);
+        return;
+      }
+      navPinned = null;
+    }
+    const maxScroll = main.scrollHeight - main.clientHeight;
+    if (maxScroll <= 1) return;
+    if (main.scrollTop >= maxScroll - 6) {
+      setActiveSection(SECTION_IDS[SECTION_IDS.length - 1]);
+      return;
+    }
+    const threshold = main.getBoundingClientRect().top + (el.topbar?.offsetHeight || 64) + 86;
+    let active = SECTION_IDS[0];
+    SECTION_IDS.forEach((id) => {
       const node = document.getElementById(id);
       if (node && node.getBoundingClientRect().top <= threshold) active = id;
     });
-    document.querySelectorAll("[data-section-link]").forEach((link) => {
-      link.classList.toggle("is-active", link.dataset.sectionLink === active);
-    });
+    setActiveSection(active);
   }
 
   function showDialog(dialog) {

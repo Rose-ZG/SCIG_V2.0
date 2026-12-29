@@ -5,12 +5,12 @@
   <p><strong>面向小样本科研数据的证据感知科学判断与下一实验决策引擎</strong></p>
 
 <p>
-  <img alt="Version" src="https://img.shields.io/badge/version-0.9.0-1f6feb" />
+  <img alt="Version" src="https://img.shields.io/badge/version-0.9.1-1f6feb" />
   <img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" />
   <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white" />
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-Optional_Persistence-4169E1?logo=postgresql&logoColor=white" />
   <img alt="Windows Desktop" src="https://img.shields.io/badge/Windows_Desktop-x64-0078D6?logo=windows&logoColor=white" />
-  <img alt="Tests" src="https://img.shields.io/badge/tests-61_passing-2ea44f" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-62_passing-2ea44f" />
 </p>
 
 <p>
@@ -45,14 +45,14 @@
 
 | 项目 | 当前状态 |
 | --- | --- |
-| 当前版本 | `0.9.0` |
+| 当前版本 | `0.9.1` |
 | 成熟度 | 可运行、可测试、可进行商业演示的科研决策原型，并提供 Windows 离线桌面版 |
-| 演示界面 | 封面页（可拖动 3D 徽章 + 账户入口）+ 登录/注册面板 + 证据决策工作台：四套科研主题、账户卡、论证路径、拟合与实验、渐进披露的证据与记录、33 组化学/材料/能源/环境/高分子数据（3 核心 + 30 案例库）、领域筛选与响应式布局 |
+| 演示界面 | 封面页（可拖动 3D 徽章 + 账户入口）+ 登录/注册面板 + 证据决策工作台：左侧 01–04 编号目录与章节高亮、四套科研主题、账户卡、论证路径、拟合与实验、渐进披露的证据与记录、33 组化学/材料/能源/环境/高分子数据（3 核心 + 30 案例库）、领域筛选与响应式布局 |
 | 桌面端 | Windows 10 / 11 x64 离线桌面程序：PySide6 Qt WebEngine 原生窗口 + 内置 FastAPI 本地服务（仅监听 `127.0.0.1` 随机端口）+ 本地 SQLite；不依赖 Python、PostgreSQL 或网络；安装包与便携 ZIP 随 GitHub Release 发布 |
 | 默认工作模式 | 本地规则代理 + 物理约束优化 |
 | 生产数据存储 | 网页版推荐外部 PostgreSQL；账号、会话、登录审计与对话/报告记录共用该库；未配置时进入临时模式并在界面明确提示。桌面版固定使用本地 SQLite 文件 |
 | 可选大模型 | DeepSeek API；不可用时可配置为本地规则兜底 |
-| 自动化验证 | 61 项 `unittest`，覆盖核心分析、33 组案例契约与决策输出、案例目录/单案例接口、账户注册/登录/会话/并发原子限流/哈希存储、预置管理员与用户名登录、代理信任与数据库别名校验、问答意图、大模型解读与降级、HTTP、封面/登录界面静态契约、报告和公式安全，以及桌面版 SQLite 持久化（账户/会话、对话/分析/报告、并发限流原子性） |
+| 自动化验证 | 62 项 `unittest`，覆盖核心分析、33 组案例契约与决策输出、案例目录/单案例接口、账户注册/登录/会话/并发原子限流/哈希存储、预置管理员与用户名登录、代理信任与数据库别名校验、问答意图、大模型解读与降级、HTTP、封面/登录界面静态契约、报告和公式安全，桌面版 SQLite 持久化（账户/会话、对话/分析/报告、并发限流原子性），以及左侧编号目录导航与页脚清理契约 |
 
 ## 核心能力
 
@@ -77,7 +77,7 @@
 
 ## Windows 桌面离线版
 
-v0.9.0 起，SCIG 提供独立的 Windows 桌面程序：把同一套证据分析引擎、33 组案例与前端工作台封装为原生窗口，面向没有 Python / PostgreSQL 环境、或不方便联网的使用者。桌面版与网页版共用 `backend/` 与 `zhi_engine/` 的同一套分析内核和界面，不是另起一套实现。
+v0.9.0 起，SCIG 提供独立的 Windows 桌面程序：把同一套证据分析引擎、33 组案例与前端工作台封装为原生窗口，面向没有 Python / PostgreSQL 环境、或不方便联网的使用者。桌面版与网页版共用 `backend/` 与 `zhi_engine/` 的同一套分析内核和界面，不是另起一套实现。v0.9.1 重新设计了左侧章节导航并移除页脚小字。
 
 ### 下载
 
@@ -85,8 +85,8 @@ v0.9.0 起，SCIG 提供独立的 Windows 桌面程序：把同一套证据分�
 
 | 文件 | 说明 |
 | --- | --- |
-| `SCIG-Desktop-Setup-0.9.0-windows-x64.exe` | 安装版（推荐）：向导式安装到当前用户目录，创建开始菜单与可选桌面快捷方式，无需管理员权限 |
-| `SCIG-Desktop-0.9.0-windows-x64.zip` | 便携版：解压后运行 `SCIG\SCIG.exe`，无需安装 |
+| `SCIG-Desktop-Setup-0.9.1-windows-x64.exe` | 安装版（推荐）：向导式安装到当前用户目录，创建开始菜单与可选桌面快捷方式，无需管理员权限 |
+| `SCIG-Desktop-0.9.1-windows-x64.zip` | 便携版：解压后运行 `SCIG\SCIG.exe`，无需安装 |
 | `SHA256SUMS.txt` | 安装包与便携包的 SHA-256 校验值 |
 
 ### 首次使用
@@ -143,7 +143,7 @@ Start-Process dist\SCIG\SCIG.exe -ArgumentList "--smoke-test" -Wait
 安装包由 [Inno Setup](https://jrsoftware.org/isinfo.php) 6 编译（本地从用户级目录调用 `ISCC.exe`，CI 通过 Chocolatey 安装）：
 
 ```powershell
-ISCC.exe /DMyAppVersion=0.9.0 desktop\installer.iss
+ISCC.exe /DMyAppVersion=0.9.1 desktop\installer.iss
 ```
 
 > [!NOTE]
@@ -151,7 +151,7 @@ ISCC.exe /DMyAppVersion=0.9.0 desktop\installer.iss
 
 ## 商业演示模式
 
-网页端已升级为“证据决策工作台”：入口是一张研究刊物式的封面，进入后按“决策简报 → 论证路径 → 拟合与实验 → 证据与记录”阅读，把一次科学判断讲成一份可以直接翻阅的**决策备忘录**。v0.6 进一步减少界面小图标，新增四套朴素的科研主题、可拖动 3D 徽章，以及按主题适配的极光、毛玻璃、流光边框、三维倾斜、黏性融合与点击融合。v0.7 将案例库扩展到 **33 组**（3 组核心演示 + 30 组领域数据），新增环境化学、高分子材料两类，加入领域筛选、案例目录与单案例后端接口，并补齐案例契约校验。v0.8 加入邮箱注册/登录与 PostgreSQL 用户库，替换侧栏的工作区占位信息，并继续删减封面和工作台上的装饰性小字。v0.8.1 增加预置管理员账号和用户名登录。v0.9.0 发布 Windows 离线桌面版，同时网页版保持原有部署与访问方式。
+网页端已升级为“证据决策工作台”：入口是一张研究刊物式的封面，进入后按“决策简报 → 论证路径 → 拟合与实验 → 证据与记录”阅读，把一次科学判断讲成一份可以直接翻阅的**决策备忘录**。v0.6 进一步减少界面小图标，新增四套朴素的科研主题、可拖动 3D 徽章，以及按主题适配的极光、毛玻璃、流光边框、三维倾斜、黏性融合与点击融合。v0.7 将案例库扩展到 **33 组**（3 组核心演示 + 30 组领域数据），新增环境化学、高分子材料两类，加入领域筛选、案例目录与单案例后端接口，并补齐案例契约校验。v0.8 加入邮箱注册/登录与 PostgreSQL 用户库，替换侧栏的工作区占位信息，并继续删减封面和工作台上的装饰性小字。v0.8.1 增加预置管理员账号和用户名登录。v0.9.0 发布 Windows 离线桌面版，同时网页版保持原有部署与访问方式。v0.9.1 重新设计左侧章节导航（目录标识、01–04 编号、末节高亮与点击反馈修复）并移除页脚小字。
 
 ### 登录、注册与用户数据库
 
@@ -182,7 +182,7 @@ ISCC.exe /DMyAppVersion=0.9.0 desktop\installer.iss
 
 侧栏底部只保留必要的信息：**最近分析**收敛为固定高度的单行滑动窗口（最多展示 3 条、保留最近 6 条，超出后在窗口内滚动，并在可滚动方向显示渐隐提示）；每条只显示案例名称与状态点，状态与时间收进悬停提示。主题切换、引擎状态与“返回封面”合并为两行。
 
-v0.8 继续做减法：侧栏顶部的“工作区”占位卡替换为真正的账户卡（访客显示“访客模式”，登录后显示账户名与“账户”入口）；封面删去刊号、英文副题、能力清单、徽章操作提示、图注和说明小字，只留标题、判断说明、两个动作、徽章、主题切换与引擎状态；封面右上角仅保留账户入口。工作台删去顶栏“研究案例 /”前缀、案例编号与时间小字、数据指纹、章节说明、图表副标题和块副标题；版本、数据来源与责任边界收进页脚。删除后，首屏重新以判断、证据路径和下一步实验为主。
+v0.8 继续做减法：侧栏顶部的“工作区”占位卡替换为真正的账户卡（访客显示“访客模式”，登录后显示账户名与“账户”入口）；封面删去刊号、英文副题、能力清单、徽章操作提示、图注和说明小字，只留标题、判断说明、两个动作、徽章、主题切换与引擎状态；封面右上角仅保留账户入口。工作台删去顶栏“研究案例 /”前缀、案例编号与时间小字、数据指纹、章节说明、图表副标题和块副标题；v0.9.1 进一步移除页脚小字，合成数据与责任边界说明保留在案例库弹窗、审计卡片与报告中。删除后，首屏重新以判断、证据路径和下一步实验为主。
 
 ### 去 AI 感：设计依据与取舍
 
@@ -194,7 +194,7 @@ v0.8 继续做减法：侧栏顶部的“工作区”占位卡替换为真正的
 - [Nielsen Norman Group — Glassmorphism](https://www.nngroup.com/articles/glassmorphism/)：毛玻璃应适量使用，并优先保证文字对比度。→ 数据内容卡片保持不透明，仅浮层使用毛玻璃。
 - [IBM Carbon Design System — Motion](https://www.carbondesignsystem.com/building-blocks/foundations/motion/overview)：区分任务型动效与少量表现性时刻；表现性动效应留给少数重要节点。→ 极光只做极慢漂移；3D 倾斜仅用于研究解读、实验便笺与案例卡；封面与主按钮保留一个表现性时刻。
 - [web.dev — prefers-reduced-motion](https://web.dev/articles/prefers-reduced-motion) 与 [WCAG 2.2](https://www.w3.org/TR/WCAG22/)：尊重减少动态偏好，正文对比度至少 4.5:1。→ 减少动效时关闭极光漂移、3D 倾斜、黏性/点击融合与位移动画，保留静态状态；四套主题的关键文字 token 已按 4.5:1 校准。
-- [Stanford Web Credibility Guidelines](https://credibility.stanford.edu/guidelines.html)：专业、克制并与目的相符的视觉设计有助于建立可信度。→ 页脚明示合成演示数据与责任边界，主题采用“纸页 / 蓝图 / 石墨 / 标本”这类朴素名词。
+- [Stanford Web Credibility Guidelines](https://credibility.stanford.edu/guidelines.html)：专业、克制并与目的相符的视觉设计有助于建立可信度。→ 案例库弹窗、审计卡片与报告明示合成演示数据与责任边界，主题采用“纸页 / 蓝图 / 石墨 / 标本”这类朴素名词。
 
 ### 首屏讲什么
 
@@ -523,7 +523,7 @@ python main.py
 python -m unittest discover -s tests -v
 ```
 
-预期结果：61 项测试全部通过。测试覆盖：
+预期结果：62 项测试全部通过。测试覆盖：
 
 - 单位归一化、原始值保留与追溯字段；
 - 三道证据门控、Bootstrap 稳定性和开放集拒答；
@@ -540,7 +540,8 @@ python -m unittest discover -s tests -v
 - 安全公式求值与符号基函数重拟合；
 - 本地 HTTP（含 `/api/health`、`/api/interpret`、`/api/auth/*`、`/api/scenarios`、`/api/scenarios/{id}` 与 404）、FastAPI 能力一致性与 DOCX 二进制响应；
 - 封面/主题/登录界面静态契约：封面控件、账户入口、登录与注册表单、账户弹窗、主题切换入口、三套覆盖主题样式表（蓝图 / 石墨 / 标本）、无图标雪碧图、透明 WebP 徽章与 `image/webp` 响应；
-- 界面减法回归：刊号、英文副题、能力清单、徽章操作提示、图注、章节/块副标题、数据指纹与旧工作区占位卡不再出现；
+- 界面减法回归：刊号、英文副题、能力清单、徽章操作提示、图注、章节/块副标题、数据指纹、旧工作区占位卡与页脚版本提示小字不再出现；
+- 左侧章节导航契约：01–04 编号目录、`aria-current` 初始状态、目录分隔与高亮状态切换逻辑；
 - Markdown 与 DOCX 报告生成。
 
 ## 数据契约
@@ -867,8 +868,8 @@ python main.py
 | 问答测试 | 拒答、开放集、下一步实验、公式与物理约束问题的证据约束回答 |
 | 研究解读测试 | 本地兜底、摘要最小化、DeepSeek JSON 解析、缓存命中与调用失败降级 |
 | 接口冒烟测试 | 本地 HTTP 的 Health、Bootstrap、Analyze、Interpret、`/api/auth/*`、`/api/scenarios` 与 `/api/scenarios/{id}`（含 404）；FastAPI 能力一致性与 DOCX 响应 |
-| 界面契约测试 | 封面与主题控件、登录/注册表单、账户卡与账户弹窗、四套主题 CSS、`prefers-reduced-motion`、无图标雪碧图、透明 WebP 徽章与 MIME 类型 |
-| 界面减法回归 | 已删除的刊号、英文副题、能力清单、徽章提示、图注、章节/块副标题、数据指纹与工作区占位卡不再出现在 DOM |
+| 界面契约测试 | 封面与主题控件、登录/注册表单、账户卡与账户弹窗、四套主题 CSS、`prefers-reduced-motion`、无图标雪碧图、透明 WebP 徽章与 MIME 类型、左侧编号目录与 `aria-current` 契约 |
+| 界面减法回归 | 已删除的刊号、英文副题、能力清单、徽章提示、图注、章节/块副标题、数据指纹、工作区占位卡与页脚版本提示小字不再出现在 DOM |
 | 文档生成测试 | Markdown 章节与 DOCX 二进制生成 |
 
 每次变更至少执行：

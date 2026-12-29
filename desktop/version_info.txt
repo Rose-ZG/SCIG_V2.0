@@ -1,8 +1,8 @@
 # UTF-8
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(0, 9, 0, 0),
-    prodvers=(0, 9, 0, 0),
+    filevers=(0, 9, 1, 0),
+    prodvers=(0, 9, 1, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -17,12 +17,12 @@ VSVersionInfo(
         [
           StringStruct(u'CompanyName', u'SCIG'),
           StringStruct(u'FileDescription', u'知构引擎 SCIG 科研决策工作台（桌面离线版）'),
-          StringStruct(u'FileVersion', u'0.9.0'),
+          StringStruct(u'FileVersion', u'0.9.1'),
           StringStruct(u'InternalName', u'SCIG'),
           StringStruct(u'LegalCopyright', u'Copyright (c) 2026 SCIG'),
           StringStruct(u'OriginalFilename', u'SCIG.exe'),
           StringStruct(u'ProductName', u'知构引擎 SCIG'),
-          StringStruct(u'ProductVersion', u'0.9.0')
+          StringStruct(u'ProductVersion', u'0.9.1')
         ]
       )
     ]),

@@ -1,5 +1,5 @@
-﻿; Inno Setup script for the SCIG desktop application.
-; Build with: ISCC.exe /DMyAppVersion=0.9.0 installer.iss
+; Inno Setup script for the SCIG desktop application.
+; Build with: ISCC.exe /DMyAppVersion=0.9.1 installer.iss
 
 #define MyAppName "知构引擎 SCIG"
 #define MyAppPublisher "SCIG"
@@ -8,7 +8,7 @@
 #define MyAppId "{{49203B1F-EBA3-42AB-B7FE-471B4401CBB3}"
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.9.0"
+  #define MyAppVersion "0.9.1"
 #endif
 
 [Setup]

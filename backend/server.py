@@ -61,7 +61,7 @@ DATA = ROOT / "data"
 if os.environ.get("VERCEL"):
     os.environ.setdefault("ZHIGOU_ENV", "production")
 
-app = FastAPI(title="Zhigou Engine", version="0.9.0")
+app = FastAPI(title="Zhigou Engine", version="0.9.1")
 app.mount("/assets", StaticFiles(directory=ASSETS), name="assets")
 logger = logging.getLogger("scig.auth")
 

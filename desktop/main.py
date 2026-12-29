@@ -576,9 +576,11 @@ class DesktopWindow(QMainWindow):
           hasAuthDialog: !!document.querySelector('#authDialog'),
           hasAccountButton: !!document.querySelector('#accountBtn'),
           loginLabel: document.querySelector('#loginEmail')?.closest('.auth-field')?.querySelector('span')?.textContent || null,
-          versionLabel: document.body.innerText.includes('SCIG v__SCIG_VERSION__')
+          sectionLinks: document.querySelectorAll('[data-section-link]').length,
+          sectionIndexes: document.querySelectorAll('.side-link-index').length,
+          hasFooter: !!document.querySelector('.page-footer')
         }))()
-        """.replace("__SCIG_VERSION__", __version__)
+        """
         self.page.runJavaScript(script, self._on_smoke_script_result)
 
     def _on_smoke_script_result(self, result) -> None:
@@ -593,7 +595,9 @@ class DesktopWindow(QMainWindow):
                 "has_auth_dialog": bool(page.get("hasAuthDialog")),
                 "has_account_button": bool(page.get("hasAccountButton")),
                 "has_login_label": page.get("loginLabel") == "邮箱 / 管理员账号",
-                "has_version_label": bool(page.get("versionLabel")),
+                "has_section_nav": page.get("sectionLinks") == 4,
+                "has_section_indexes": page.get("sectionIndexes") == 4,
+                "footer_removed": page.get("hasFooter") is False,
             }
             report["checks"] = checks
             report["ok"] = all(checks.values())

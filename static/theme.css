@@ -1042,25 +1042,13 @@ body.cover-active .skip-link {
   transform: translateX(3px);
 }
 
-.side-link-tail {
-  width: auto;
-  height: auto;
-  padding: 1px 5px;
-  color: var(--faint);
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.02em;
-  border: 1px solid rgba(var(--line-rgb), 0.7);
-  border-radius: 3px;
-}
-
 .side-link:hover {
   background: rgba(var(--card-rgb), 0.52);
 }
 
 .side-link.is-active {
   background: var(--card);
-  border-radius: 4px;
+  border-radius: 8px;
 }
 
 .side-link.is-active::before {
@@ -3215,11 +3203,6 @@ body.cover-active .skip-link {
   font-size: 13px;
   font-weight: 600;
   line-height: 1.5;
-}
-
-.page-footer {
-  justify-content: flex-start;
-  font-size: 10px;
 }
 
 .cover-engine {
